@@ -71,15 +71,10 @@ function startReadingTimer(){clearInterval(rTimer);rSeconds=45*60;updateReadingC
 function updateReadingClock(){const e=document.getElementById('readingClock');if(e)e.textContent=clockText(Math.max(rSeconds,0))}
 function startWritingTimer(){clearInterval(wTimer);wSeconds=30*60;updateWritingClock();wTimer=setInterval(()=>{wSeconds--;updateWritingClock();if(wSeconds<=0){clearInterval(wTimer);const a=document.getElementById('writingAnswer');if(a)a.disabled=true;saveWritingResponse(true)}},1000)}
 function updateWritingClock(){const e=document.getElementById('writingClock');if(e)e.textContent=clockText(Math.max(wSeconds,0))}
-function openWritingTest(n){wTestNum=n;const p=writingTests[n-1],points=p.points.length?'<ul>'+p.points.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'';const saved=S.get('writing_test_'+n,'');main.innerHTML='<div class="card"><div class="row"><div><h2>Writing · Test '+n+'</h2><p class="mu">30 minutes · marked out of 25</p></div><span class="mu">Time left: <b id="writingClock">30:00</b></span></div><div class="pass"><h2>'+esc(p.title)+'</h2><p>'+esc(p.context)+'</p><p><b>'+esc(p.task)+'</b></p>'+points+(p.start?'<p style="white-space:pre-line"><i>'+esc(p.start)+'</i></p>':'')+'</div><input type="text" id="wname" placeholder="Your name" value="'+esc(S.get('nm',''))+'" style="margin-bottom:10px"><textarea id="writingAnswer" placeholder="Write your response here…" oninput="updateWordCount()">'+esc(saved)+'</textarea><div class="row"><span id="writingWords" class="mu">0 words</span><span><button class="btn g" onclick="openSubject(&quot;Writing&quot;)">Back to Writing tests</button> <button class="btn g" onclick="saveWritingResponse(false)">Save response</button> <button class="btn" onclick="subW()">Submit for marking</button></span></div><p id="writingSaveNote" class="mu"></p></div><div id="mine"></div>';updateWordCount();startWritingTimer();showMine()}
-async function subW(){const a=$("writingAnswer"),nm=$("wname").value.trim(),tx=a.value.trim(),n=tx.split(/\s+/).filter(Boolean).length,msg=$("writingSaveNote");
+function openWritingTest(n){wTestNum=n;const p=writingTests[n-1],points=p.points.length?'<ul>'+p.points.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'';const saved=S.get('writing_test_'+n,'');main.innerHTML='<div class="card"><div class="row"><div><h2>Writing · Test '+n+'</h2><p class="mu">30 minutes · marked out of 25</p></div><span class="mu">Time left: <b id="writingClock">30:00</b></span></div><div class="pass"><h2>'+esc(p.title)+'</h2><p>'+esc(p.context)+'</p><p><b>'+esc(p.task)+'</b></p>'+points+(p.start?'<p style="white-space:pre-line"><i>'+esc(p.start)+'</i></p>':'')+'</div><input type="text" id="wname" placeholder="Your name" value="'+esc(S.get('nm',''))+'" style="margin-bottom:10px"><textarea id="writingAnswer" placeholder="Write your response here…" oninput="updateWordCount()">'+esc(saved)+'</textarea><div class="row"><span id="writingWords" class="mu">0 words</span><span><button class="btn g" onclick="openSubject(&quot;Writing&quot;)">Back to Writing tests</button> <button class="btn g" onclick="saveWritingResponse(false)">Save response</button> <button class="btn" onclick="subW()">Save response on this device</button></span></div><p id="writingSaveNote" class="mu"></p></div><div id="mine"></div>';updateWordCount();startWritingTimer();showMine()}
+function subW(){const a=$("writingAnswer"),nm=$("wname").value.trim(),tx=a.value.trim(),n=tx.split(/\s+/).filter(Boolean).length,msg=$("writingSaveNote");
 if(!nm||n<20){msg.textContent="Add your name and write at least 20 words first.";return}
-S.set("nm",nm);saveWritingResponse(false);
-try{const db=await claude.use("db"),uid=await me();if(!db||!uid){msg.textContent="Submitting needs you to be signed in.";return}
-const p=writingTests[wTestNum-1],ref=db.doc("writing/"+uid),sn=await ref.get(),subs=(sn.exists&&sn.data().subs)||[],id=Date.now().toString(36);
-subs.push({id,prompt:p.title+": "+p.task,text:tx,words:n,ts:Date.now()});await ref.set({name:nm,subs});
-const ids=S.get("mine",[]);ids.push(id);S.set("mine",ids);msg.textContent="Submitted. Your teacher will mark it.";showMine()}
-catch(e){msg.textContent="Could not submit ("+(e&&e.code||"error")+"). Make sure you are signed in with permission to contribute."}}
+S.set("nm",nm);saveWritingResponse(false);const subs=S.get("local_writing_subs",[]);subs.push({test:wTestNum,name:nm,prompt:writingTests[wTestNum-1].title,text:tx,words:n,ts:Date.now()});S.set("local_writing_subs",subs);msg.textContent="Saved on this device. Only this browser can see the response.";showMine()}
 function updateWordCount(){const a=document.getElementById('writingAnswer'),e=document.getElementById('writingWords');if(a&&e)e.textContent=(a.value.trim()?a.value.trim().split(/\s+/).length:0)+' words'}
 function saveWritingResponse(timeUp){const a=document.getElementById('writingAnswer');if(a)S.set('writing_test_'+wTestNum,a.value);const n=document.getElementById('writingSaveNote');if(n)n.textContent=timeUp?'Time is up. Your response was saved on this device.':'Response saved on this device.'}
 function openSubject(subject){clearInterval(wTimer);clearInterval(rTimer);const max=subject==='Reading'?38:subject==='Maths'?35:subject==='Thinking Skills'?40:25;const mins=subject==='Reading'?45:subject==='Writing'?30:40;main.innerHTML='<div class="card"><div class="row"><div><h2>'+esc(subject)+'</h2><p class="mu">Score out of '+max+' · '+mins+' minutes per test</p></div><button class="btn g" onclick="go(\'home\')">Back</button></div><p>Choose a test</p><div class="grid">'+Array.from({length:subject==='Maths'?4:3},(_,j)=>j+1).map(i=>'<div class="card"><h2>Test '+i+'</h2><p class="mu">'+mins+' minutes</p><button class="btn" onclick="selectExam(&quot;'+subject+'&quot;,'+i+')">Open Test '+i+'</button></div>').join('')+'</div></div>'}
@@ -125,89 +120,13 @@ const p=S.get("wp",0)%W.length,nm=S.get("nm","");
 main.innerHTML=`<div class="card"><div class="row"><h2>Writing</h2><span id="clk" class="mu">30:00</span></div><div class="pass">${esc(W[p])}</div>
 <input type="text" id="nm" placeholder="Your name" value="${esc(nm)}" style="margin-bottom:10px">
 <textarea id="ta" placeholder="Start writing here…"></textarea>
-<div class="row" style="margin-top:10px"><span class="mu" id="wc">0 words</span><span><button class="btn g" onclick="S.set('wp',${p+1});writeTab()">New prompt</button> <button class="btn g" onclick="startT()">Start 30 min timer</button> <button class="btn" onclick="sub(${p})">Submit for marking</button></span></div>
-<p class="mu" id="msg">Your teacher marks your writing. Your mark and feedback appear below once it is marked.</p></div><div id="mine"></div>`;
+<div class="row" style="margin-top:10px"><span class="mu" id="wc">0 words</span><span><button class="btn g" onclick="S.set('wp',${p+1});writeTab()">New prompt</button> <button class="btn g" onclick="startT()">Start 30 min timer</button> <button class="btn" onclick="sub(${p})">Save response on this device</button></span></div>
+<p class="mu" id="msg">Responses are saved in this browser on this device.</p></div><div id="mine"></div>`;
 $("ta").oninput=e=>{const n=e.target.value.trim().split(/\s+/).filter(Boolean).length;$("wc").textContent=n+" words"};
 showMine()}
-let cg=null,rec=null,stream=null;
-const okA=a=>typeof a==="string"&&/^data:audio\/[a-z0-9;=.+-]+;base64,[A-Za-z0-9+\/=]+$/i.test(a);
-async function sha(t){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}
-function chatTab(){if(cg){chatRoom();return}
-main.innerHTML=`<div class="card"><h2>Group chat</h2><input type="text" id="cn" placeholder="Your name" value="${esc(S.get("nm",""))}"><p class="mu" id="cm"></p></div>
-<div class="card"><h2>Create a group</h2><p class="mu">Pick any group name and a password. You get a join code to share with your friends.</p><input type="text" id="cgn" placeholder="Group name" style="margin-bottom:8px"><input type="password" id="cgp" placeholder="Password (4+ characters)" style="margin-bottom:10px"><button class="btn" onclick="createG()">Create group</button></div>
-<div class="card"><h2>Join with a code</h2><p class="mu">Ask your friend for the join code and the password. Your group name does not have to match anything.</p><input type="text" id="cjc" placeholder="Join code" autocapitalize="characters" style="margin-bottom:8px"><input type="password" id="cjp" placeholder="Password" style="margin-bottom:10px"><button class="btn g" onclick="joinG()">Join</button></div>`}
-const gid=async(c,p)=>(await sha("sel2|"+c+"|"+p)).slice(0,40);
-async function createG(){const n=$("cn").value.trim(),g=$("cgn").value.trim(),p=$("cgp").value;
-if(!n||!g||p.length<4){$("cm").textContent="Enter your name, a group name and a password of at least 4 characters.";return}
-let db=null;try{db=await claude.use("db")}catch(e){}
-if(!db){$("cm").textContent="Chat needs you to be signed in with permission to contribute.";return}
-const code=Array.from({length:6},()=>"ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[ri(0,31)]).join(""),id=await gid(code,p);
-try{await db.doc("chat/"+id+"/info/meta").set({name:g,t:Date.now()})}catch(e){$("cm").textContent="Could not create the group.";return}
-S.set("nm",n);cg={name:g,me:n,code,id};chatRoom()}
-async function joinG(){const n=$("cn").value.trim(),c=$("cjc").value.trim().toUpperCase().replace(/\s/g,""),p=$("cjp").value;
-if(!n||c.length<6||p.length<4){$("cm").textContent="Enter your name, the join code and the password.";return}
-let db=null;try{db=await claude.use("db")}catch(e){}
-if(!db){$("cm").textContent="Chat needs you to be signed in with permission to contribute.";return}
-const id=await gid(c,p);let sn=null;try{sn=await db.doc("chat/"+id+"/info/meta").get()}catch(e){}
-if(!sn||!sn.exists){$("cm").textContent="No group found. Check the join code and password.";return}
-S.set("nm",n);cg={name:sn.data().name,me:n,code:c,id};chatRoom()}
-function leaveG(){voiceLeave();cg=null;un.forEach(f=>f());un=[];chatTab()}
-async function chatRoom(){
-main.innerHTML=`<div class="card"><div class="row"><div><h2 style="margin:0">${esc(cg.name)}</h2><span class="mu">Join code: <b>${esc(cg.code)}</b></span></div><button class="btn g" onclick="leaveG()">Leave</button></div><div id="vbox" style="border-bottom:1px solid var(--bd);padding:10px 0"></div><div id="msgs" style="height:340px;overflow-y:auto;border:1px solid var(--bd);border-radius:10px;padding:10px;margin:10px 0"></div><div style="display:flex;gap:8px"><input type="text" id="mt" maxlength="500" placeholder="Type a message" onkeydown="if(event.key==='Enter')sendT()"><button class="btn" onclick="sendT()">Send</button><button class="btn g" id="mic" onclick="micT()">🎙</button></div><p class="mu" id="cs">Tap the microphone to record up to 12 seconds, then tap again to send.</p></div>`;vcUI();
-let db=null,uid=null;try{db=await claude.use("db");uid=await me()}catch(e){}
-if(!db||!uid){$("cs")&&($("cs").textContent="Chat needs you to be signed in with permission to contribute.");return}
-cg.db=db;cg.uid=uid;
-un.push(db.collection("chat/"+cg.id+"/msgs").orderBy("ts").onSnapshot(q=>{const el=$("msgs");if(!el)return;
-el.innerHTML=q.docs.slice(-100).map(d=>{const m=d.data(),mine=m.uid===uid;return `<div style="text-align:${mine?"right":"left"};margin:6px 0"><div class="mu">${esc(m.name)}</div><div style="display:inline-block;max-width:85%;text-align:left;padding:8px 12px;border-radius:12px;background:${mine?"var(--ac2)":"var(--bg)"}">${okA(m.audio)?`<audio controls src="${m.audio}" style="max-width:220px"></audio>`:esc(m.text||"")}</div></div>`}).join("");el.scrollTop=el.scrollHeight},e=>{$("cs")&&($("cs").textContent="Could not load messages.")}))}
-async function sendT(){const el=$("mt"),t=el.value.trim();if(!t||!cg||!cg.db)return;el.value="";
-try{await cg.db.collection("chat/"+cg.id+"/msgs").add({name:cg.me,uid:cg.uid,text:t.slice(0,500),ts:Date.now()})}catch(e){$("cs")&&($("cs").textContent="Could not send.")}}
-async function micT(){if(!cg||!cg.db)return;
-if(rec&&rec.state==="recording"){rec.stop();return}
-if(!window.MediaRecorder||!navigator.mediaDevices){$("cs").textContent="This view can’t use the microphone. Open the page in Safari or Chrome (not inside the Claude app) and try again.";return}
-try{stream=await navigator.mediaDevices.getUserMedia({audio:true})}catch(e){$("cs").textContent="Microphone is blocked. Allow microphone access for this page and try again.";return}
-const mt=["audio/webm;codecs=opus","audio/mp4"].find(t=>MediaRecorder.isTypeSupported(t)),ch=[];
-const r=rec=new MediaRecorder(stream,mt?{mimeType:mt,audioBitsPerSecond:24000}:{audioBitsPerSecond:24000});
-r.ondataavailable=e=>ch.push(e.data);
-r.onstop=async()=>{clearTimeout(r.t);stream.getTracks().forEach(t=>t.stop());if($("mic"))$("mic").textContent="🎙";if(r.cancel)return;
-const blob=new Blob(ch,{type:r.mimeType||"audio/webm"}),url=await new Promise(res=>{const f=new FileReader();f.onload=()=>res(f.result);f.readAsDataURL(blob)});
-if(url.length>200000){$("cs")&&($("cs").textContent="That recording was too long. Keep it under 12 seconds.");return}
-try{await cg.db.collection("chat/"+cg.id+"/msgs").add({name:cg.me,uid:cg.uid,audio:url,ts:Date.now()});$("cs")&&($("cs").textContent="Voice message sent.")}catch(e){$("cs")&&($("cs").textContent="Could not send the voice message.")}};
-r.start();$("mic").textContent="⏹";$("cs").textContent="Recording… tap again to send.";r.t=setTimeout(()=>{if(r.state==="recording")r.stop()},12000)}
-let vc=null;
-const ICE={iceServers:[{urls:"stun:stun.l.google.com:19302"},{urls:"stun:stun1.l.google.com:19302"}]};
-function sendSig(to,type,data){cg.db.collection("chat/"+cg.id+"/sig").add({from:cg.uid,to,name:cg.me,type,data:JSON.stringify(data),ts:Date.now()}).catch(()=>{})}
-async function flushQ(e){while(e.q.length)await e.pc.addIceCandidate(e.q.shift()).catch(()=>{})}
-async function makePc(id,name,init){const pc=new RTCPeerConnection(ICE),e={pc,name,q:vc.early[id]||[]};vc.pcs[id]=e;
-vc.stream.getTracks().forEach(t=>pc.addTrack(t,vc.stream));
-pc.onicecandidate=ev=>{if(ev.candidate)sendSig(id,"ice",ev.candidate)};
-pc.ontrack=ev=>{let a=document.getElementById("au"+id);if(!a){a=document.createElement("audio");a.id="au"+id;a.autoplay=true;a.setAttribute("playsinline","");$("vaud").appendChild(a)}a.srcObject=ev.streams[0];a.play().catch(()=>{})};
-pc.onconnectionstatechange=()=>{e.st=pc.connectionState;vcUI()};
-vcUI();
-if(init){const off=await pc.createOffer();await pc.setLocalDescription(off);sendSig(id,"offer",pc.localDescription)}}
-async function handleSig(s){if(!vc)return;let d;try{d=JSON.parse(s.data)}catch(x){return}
-try{if(s.type==="offer"){if(!vc.pcs[s.from])await makePc(s.from,s.name,false);const e=vc.pcs[s.from],pc=e.pc;await pc.setRemoteDescription(d);await flushQ(e);const an=await pc.createAnswer();await pc.setLocalDescription(an);sendSig(s.from,"answer",pc.localDescription)}
-else if(s.type==="answer"){const e=vc.pcs[s.from];if(e){await e.pc.setRemoteDescription(d);await flushQ(e)}}
-else if(s.type==="ice"){const e=vc.pcs[s.from];if(!e){(vc.early[s.from]=vc.early[s.from]||[]).push(d);return}if(e.pc.remoteDescription)await e.pc.addIceCandidate(d);else e.q.push(d)}}catch(x){}}
-async function voiceJoin(){if(vc)return;if(!cg||!cg.db){$("vs")&&($("vs").textContent="Chat is still connecting. Try again in a moment.");return}
-if(!window.RTCPeerConnection||!navigator.mediaDevices){$("vs")&&($("vs").textContent="This view can’t use the microphone. Open the page in Safari or Chrome (not inside the Claude app) and try again.");return}
-let stream;try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}})}catch(e){$("vs")&&($("vs").textContent="Microphone is blocked. Allow microphone access for this page and try again.");return}
-if(!$("vaud")){const a=document.createElement("div");a.id="vaud";a.style.display="none";document.body.appendChild(a)}
-const db=cg.db,base="chat/"+cg.id,joinT=Date.now();
-vc={pcs:{},early:{},stream,seen:new Set(),muted:false,unsubs:[],chain:Promise.resolve()};
-const pr=db.doc(base+"/peers/"+cg.uid),beat=()=>pr.set({name:cg.me,t:joinT,hb:Date.now()}).catch(()=>{});
-beat();vc.hb=setInterval(beat,8000);
-vc.unsubs.push(db.collection(base+"/peers").onSnapshot(q=>{if(!vc)return;const now=Date.now(),live=q.docs.filter(d=>d.id!==cg.uid&&now-(d.data().hb||0)<25000);
-Object.keys(vc.pcs).forEach(id=>{if(!live.some(d=>d.id===id)){try{vc.pcs[id].pc.close()}catch(x){}delete vc.pcs[id];const a=document.getElementById("au"+id);if(a)a.remove()}});
-live.forEach(d=>{const pd=d.data();if(!vc.pcs[d.id]&&(joinT>pd.t||(joinT===pd.t&&cg.uid>d.id)))makePc(d.id,pd.name,true)});vcUI()},e=>{}));
-vc.unsubs.push(db.collection(base+"/sig").onSnapshot(q=>{if(!vc)return;q.docs.slice().sort((a,b)=>a.data().ts-b.data().ts).forEach(d=>{if(vc.seen.has(d.id))return;vc.seen.add(d.id);const s=d.data();if(s.to!==cg.uid||s.ts<joinT-2000)return;vc.chain=vc.chain.then(()=>handleSig(s))})},e=>{}));
-vcUI()}
-function voiceMute(){if(!vc)return;vc.muted=!vc.muted;vc.stream.getAudioTracks().forEach(t=>t.enabled=!vc.muted);vcUI()}
-function voiceLeave(){if(!vc)return;const v=vc;vc=null;clearInterval(v.hb);v.unsubs.forEach(f=>f());Object.values(v.pcs).forEach(e=>{try{e.pc.close()}catch(x){}});v.stream.getTracks().forEach(t=>t.stop());const a=$("vaud");if(a)a.innerHTML="";try{cg.db.doc("chat/"+cg.id+"/peers/"+cg.uid).set({name:cg.me,t:0,hb:0}).catch(()=>{})}catch(x){}vcUI()}
-function vcUI(){const b=$("vbox");if(!b)return;
-if(!vc){b.innerHTML=`<div class="row"><div><h2 style="margin:0">Voice chat</h2><p class="mu" style="margin:0">Talk live with everyone in this group and mute yourself any time.</p></div><button class="btn" onclick="voiceJoin()">Join voice</button></div><p class="mu" id="vs"></p>`;return}
-const ps=Object.values(vc.pcs).map(e=>`<div>${esc(e.name)} <span class="mu">${e.st==="connected"?"connected":e.st==="failed"?"could not connect":"connecting…"}</span></div>`).join("");
-b.innerHTML=`<div class="row"><h2 style="margin:0">In voice</h2><span><button class="btn g" onclick="voiceMute()">${vc.muted?"Unmute":"Mute"}</button> <button class="btn g" onclick="voiceLeave()">Leave voice</button></span></div><p class="mu">${vc.muted?"Your mic is muted.":"Your mic is on."}</p>${ps||'<p class="mu">Waiting for others to join voice…</p>'}<p class="mu" id="vs"></p>`}
-
+let cg=null,rec=null,stream=null,vc=null;
+function chatTab(){main.innerHTML='<div class="card"><h2>Group chat</h2><p>Group chat and voice calls need a shared server, so they are not available on this static site.</p><p class="mu">The practice tests and writing section work without a server. Your answers and writing are saved in this browser on this device.</p></div>'}
+function voiceLeave(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}vc=null}
 const ri=(a,b)=>a+Math.floor(Math.random()*(b-a+1)),pk=a=>a[ri(0,a.length-1)],shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=ri(0,i);[a[i],a[j]]=[a[j],a[i]]}return a};
 function mk(t,c,ds,ex){c=String(c);let o=shuf([...new Set(ds.map(String))].filter(x=>x!==c&&(c.includes("-")||!/-\d/.test(x)))).slice(0,3);let g=0;while(o.length<3&&g++<60){const mm=c.match(/\d+(\.\d+)?/),n=mm?c.replace(mm[0],String(Math.max(0,+(+mm[0]+ri(1,9)*(Math.random()<.5?-1:1)).toFixed(2)))):c+"?"+g;if(n!==c&&!o.includes(n))o.push(n)}o=shuf([c,...o]);return[t,o,o.indexOf(c),ex]}
 const M={math:40,think:40,read:45},NM=["Mia","Ben","Zoe","Ava","Leo","Sam","Ivy","Max"],WD=["PLANE","HOUSE","RIVER","CLOCK","BREAD","TRAIN","MOUSE","STONE"],NS=["bloops","razzies","zorps","fennels","quibs","drabs","lorgs","mints"],OP=[["hot","cold"],["up","down"],["day","night"],["big","small"],["fast","slow"],["open","closed"],["full","empty"],["early","late"]],DY=["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"],CAT=[["Dog","Cat","Horse","Rabbit","Sheep"],["Apple","Pear","Plum","Grape","Mango"],["Red","Blue","Green","Yellow","Purple"],["Car","Bus","Train","Truck","Tram"],["Table","Chair","Desk","Sofa","Shelf"],["Rose","Tulip","Daisy","Lily","Orchid"]];
@@ -244,37 +163,9 @@ function jump(i){if(i<0||i>=Q[st.tab].qs.length)return;st.qi=i;st.cf=0;draw()}
 function flag(){st.flag[st.qi]=!st.flag[st.qi];draw()}
 function finish(){if(!st.cf){st.cf=1;draw();return}finishNow()}
 function finishNow(){clearInterval(tm);st.cf=0;st.sc=0;Q[st.tab].qs.forEach((q,i)=>{if(st.ans[i]===q[2])st.sc++;else logW(q)});st.done=true;draw()}
-async function me(){const u=await claude.use("user");return u?await u.id():null}
-async function sub(p){const nm=$("nm").value.trim(),tx=$("ta").value.trim(),n=tx.split(/\s+/).filter(Boolean).length;
-if(!nm||n<20){$("msg").textContent="Add your name and write at least 20 words first.";return}
-S.set("nm",nm);
-try{const db=await claude.use("db"),uid=await me();if(!db||!uid){$("msg").textContent="Submitting needs you to be signed in.";return}
-const ref=db.doc("writing/"+uid),sn=await ref.get(),subs=(sn.exists&&sn.data().subs)||[],id=Date.now().toString(36);
-subs.push({id,prompt:W[p],text:tx,words:n,ts:Date.now()});await ref.set({name:nm,subs});
-const ids=S.get("mine",[]);ids.push(id);S.set("mine",ids);$("ta").value="";$("wc").textContent="0 words";$("msg").textContent="Submitted. Your teacher will mark it.";showMine()}
-catch(e){$("msg").textContent="Could not submit ("+(e&&e.code||"error")+"). Make sure you are signed in with permission to contribute."}}
-async function showMine(){const ids=S.get("mine",[]),el=$("mine");if(!el||!ids.length)return;
-let h='<div class="card"><h2>My submissions</h2>',mk={};
-try{const db=await claude.use("db"),uid=await me();if(db&&uid){const sn=await db.doc("marks/"+uid).get();if(sn.exists)mk=sn.data()}}catch(e){}
-for(const id of ids.slice().reverse()){const m=mk[id];h+=`<p><b>${m?esc(m.score)+" / 25":"Waiting for marking"}</b>${m&&m.feedback?`<br><span class="mu">${esc(m.feedback)}</span>`:""}</p>`}
-if($("mine"))$("mine").innerHTML=h+"</div>"}
-function markOut(){st.ok=false;un.forEach(f=>f());un=[];markTab()}
-async function unlock(){if(!/^\S+@\S+\.\S+$/.test($("em").value.trim())){$("pwm").textContent="Enter your email.";return}const v=$("pw").value,b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode($("em").value.trim().toLowerCase()+"|"+v)),h=[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("");
-if(h==="fad4291ba0f88cef58ad1b5bf3b2878a700245fbdfba5c43308a94cc9e0ab162"){st.ok=true;markTab()}else $("pwm").textContent="Wrong email or password."}
-async function markTab(){if(!st.ok){main.innerHTML=`<div class="card" style="max-width:380px;margin:40px auto"><h2 style="text-align:center">Admin sign in</h2><input type="text" id="em" placeholder="Email" autocomplete="username" style="margin-bottom:8px"><input type="password" id="pw" placeholder="Password" autocomplete="current-password" onkeydown="if(event.key==='Enter')unlock()"><button class="btn" style="width:100%;margin-top:12px" onclick="unlock()">Sign in</button><p class="mu" id="pwm" style="text-align:center"></p></div>`;return}
-main.innerHTML=`<div class="card"><div class="row"><h2>Marking</h2><button class="btn g" onclick="markOut()">Log out</button></div><p class="mu" id="mm">Loading…</p></div><div id="ml"></div>`;
-let db=null;try{db=await claude.use("db")}catch(e){}
-if(!db){$("mm").textContent="Marking is not available here.";return}
-let docs=[],marks={};const t=setTimeout(()=>{if($("mm")&&!docs.length)$("mm").textContent="No submissions loaded. Check you are signed in as the owner."},10000);
-const r=()=>{clearTimeout(t);const el=$("ml");if(!el)return;
-const all=[];docs.forEach(d=>(d.d.subs||[]).forEach(x=>all.push({uid:d.id,name:d.d.name,x})));all.sort((a,b)=>b.x.ts-a.x.ts);
-$("mm").textContent=all.length+" submission"+(all.length===1?"":"s");
-if(el.contains(document.activeElement)&&document.activeElement.tagName==="INPUT")return;
-el.innerHTML=all.map(({uid,name,x})=>{const m=(marks[uid]||{})[x.id]||{},k=uid+"_"+x.id;return `<div class="card"><div class="row"><b>${esc(name)}</b><span class="mu">${esc(new Date(x.ts).toLocaleString())} · ${esc(x.words)} words</span></div><p class="mu">${esc(x.prompt)}</p><p style="white-space:pre-wrap">${esc(x.text)}</p><div class="row"><input type="text" id="sc${k}" placeholder="Mark /25" value="${esc(m.score==null?"":m.score)}" style="width:110px"><input type="text" id="fb${k}" placeholder="Feedback" value="${esc(m.feedback||"")}" style="flex:1;min-width:160px"><button class="btn" onclick="saveM('${uid}','${x.id}')">${m.score!=null?"Update":"Save mark"}</button></div></div>`}).join("")};
-un.push(db.collection("writing").onSnapshot(q=>{docs=q.docs.map(d=>({id:d.id,d:d.data()}));r()},e=>{$("mm")&&($("mm").textContent="Could not load submissions.")}));
-un.push(db.collection("marks").onSnapshot(q=>{marks={};q.docs.forEach(d=>marks[d.id]=d.data());r()},e=>{}))}
-async function saveM(uid,id){try{const db=await claude.use("db"),k=uid+"_"+id,ref=db.doc("marks/"+uid),sn=await ref.get(),cur=sn.exists?sn.data():{};
-cur[id]={score:$("sc"+k).value.trim(),feedback:$("fb"+k).value.trim(),ts:Date.now()};await ref.set(cur)}catch(e){alert("Could not save the mark.")}}
+function me(){return null}
+function showMine(){const el=$("mine"),subs=S.get("local_writing_subs",[]);if(!el||!subs.length)return;el.innerHTML='<div class="card"><h2>Saved responses on this device</h2>'+subs.slice().reverse().map(x=>'<div class="pass"><b>Writing Test '+x.test+' · '+esc(x.name)+' · '+x.words+' words</b><p>'+esc(x.prompt)+'</p><p style="white-space:pre-wrap">'+esc(x.text)+'</p></div>').join('')+'</div>'}
+function markTab(){main.innerHTML='<div class="card"><h2>Writing responses</h2><p>Responses are saved only in the browser that created them. A shared marking page needs an online server.</p><button class="btn g" onclick="go('home')">Home</button></div>'}
 function startT(){clearInterval(tm);let s=1800;tm=setInterval(()=>{s--;const c=$("clk");if(!c){clearInterval(tm);return}c.textContent=String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0");if(s<=0){clearInterval(tm);c.textContent="Time’s up"}},1000)}
 function tg(i,v){const c=S.get("chk",{});c[i]=v;S.set("chk",c)}
 function cp(){try{navigator.clipboard.writeText(location.href.split("#")[0])}catch(e){}}
@@ -283,7 +174,6 @@ function revTab(){const w=S.get("wrong",[]);main.innerHTML=`<div class="card"><d
 if(S.get("rv",0)<3){S.set("mine",[]);S.set("best",{});S.set("wrong",[]);S.set("rv",3)}
 
 draw();
-(async()=>{try{const u=await claude.use("user");if(u&&await u.canEdit()){st.admin=true;if(st.tab==="home")draw()}}catch(e){}})();
 </script>
 
 

@@ -165,7 +165,7 @@ function finish(){if(!st.cf){st.cf=1;draw();return}finishNow()}
 function finishNow(){clearInterval(tm);st.cf=0;st.sc=0;Q[st.tab].qs.forEach((q,i)=>{if(st.ans[i]===q[2])st.sc++;else logW(q)});st.done=true;draw()}
 function me(){return null}
 function showMine(){const el=$("mine"),subs=S.get("local_writing_subs",[]);if(!el||!subs.length)return;el.innerHTML='<div class="card"><h2>Saved responses on this device</h2>'+subs.slice().reverse().map(x=>'<div class="pass"><b>Writing Test '+x.test+' · '+esc(x.name)+' · '+x.words+' words</b><p>'+esc(x.prompt)+'</p><p style="white-space:pre-wrap">'+esc(x.text)+'</p></div>').join('')+'</div>'}
-function markTab(){main.innerHTML='<div class="card"><h2>Writing responses</h2><p>Responses are saved only in the browser that created them. A shared marking page needs an online server.</p><button class="btn g" onclick="go('home')">Home</button></div>'}
+function markTab(){main.innerHTML='<div class="card"><h2>Writing responses</h2><p>Responses are saved only in the browser that created them. A shared marking page needs an online server.</p></div>'}
 function startT(){clearInterval(tm);let s=1800;tm=setInterval(()=>{s--;const c=$("clk");if(!c){clearInterval(tm);return}c.textContent=String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0");if(s<=0){clearInterval(tm);c.textContent="Time’s up"}},1000)}
 function tg(i,v){const c=S.get("chk",{});c[i]=v;S.set("chk",c)}
 function cp(){try{navigator.clipboard.writeText(location.href.split("#")[0])}catch(e){}}

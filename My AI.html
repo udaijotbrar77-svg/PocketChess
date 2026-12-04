@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My AI</title>
+<style>
+:root{--bg:#f6f6f8;--card:#fff;--text:#1a1a22;--muted:#6b6b7a;--accent:#5b5bf0;--border:#dcdce4;--user:#e8e8ff}
+@media (prefers-color-scheme:dark){:root{--bg:#121218;--card:#1c1c26;--text:#ececf4;--muted:#9a9ab0;--accent:#7c7cff;--border:#33334a;--user:#2a2a52}}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,sans-serif;background:var(--bg);color:var(--text);height:100vh;display:flex;flex-direction:column}
+header{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:10px 14px;background:var(--card);border-bottom:1px solid var(--border)}
+header h1{font-size:17px;margin:0 8px 0 0}
+input,select,textarea,button{font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:8px 10px}
+button{cursor:pointer}
+button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+#key{flex:1;min-width:180px}
+#chat{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px}
+.msg{max-width:860px;padding:10px 14px;border-radius:12px;background:var(--card);border:1px solid var(--border);white-space:pre-wrap;word-wrap:break-word}
+.msg.user{background:var(--user);align-self:flex-end}
+.msg img{max-width:240px;border-radius:8px;display:block;margin-bottom:6px}
+.msg pre{overflow-x:auto;background:var(--bg);padding:8px;border-radius:8px}
+iframe{width:100%;height:420px;border:1px solid var(--border);border-radius:8px;background:#fff;margin-top:8px}
+.bar{display:flex;gap:8px;padding:10px 14px;background:var(--card);border-top:1px solid var(--border);align-items:flex-end}
+textarea{flex:1;resize:none;height:44px;max-height:140px}
+#thumb{height:44px;border-radius:6px;display:none}
+.hint{color:var(--muted);font-size:13px}
+</style>
+</head>
+<body>
+<header>
+  <h1>My AI</h1>
+  <input id="key" type="password" placeholder="Paste any Google AI Studio / Gemini API key (AIza… or AQ.…)">
+  <input id="model" list="models" value="gemini-2.5-flash" placeholder="model name" style="width:200px">
+  <datalist id="models"></datalist>
+  <button id="check" title="Test key and load your models">Test key</button>
+  <span id="ks" class="hint"></span>
+  <select id="mode">
+    <option value="chat">Chat</option>
+    <option value="game">Code a game</option>
+    <option value="image">Calculate from image</option>
+  </select>
+  <button id="clear">Clear</button>
+</header>
+<div id="chat"><div class="msg">Paste your key above (it stays in this browser only), pick a mode and ask away.
+<span class="hint">
+Chat: general questions. Code a game: describe a game and it runs in a preview. Calculate from image: attach a photo of a maths problem, receipt, etc.</span></div></div>
+<div class="bar">
+  <img id="thumb" alt="">
+  <button id="attach" title="Attach image">📎</button>
+  <input id="file" type="file" accept="image/*" hidden>
+  <textarea id="input" placeholder="Type a message… (Enter to send, Shift+Enter for new line)"></textarea>
+  <button id="send" class="primary">Send</button>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const SYSTEM = {
+  chat: "You are a helpful, concise assistant.",
+  game: "You are an expert game developer. Reply with ONE complete, self-contained HTML file (inline CSS and JS, no external libraries or assets) inside a single ```html code block, then at most two sentences on how to play. The game must be fun, polished, work with keyboard and touch, and be bug-free.",
+  image: "You read images carefully. Transcribe the relevant numbers or problem from the image, then solve or calculate step by step and give a clear final answer. State any assumptions."
+};
+let history = [];      // Gemini 'contents'
+let pendingImage = null;
+
+const cleanKey = k => (k||'').trim().replace(/^["'`]|["'`]$/g,'').replace(/^Bearer\s+/i,'').replace(/^(x-goog-api-key|key)\s*[:=]\s*/i,'').trim();
+
+try { $('key').value = localStorage.getItem('gkey') || ''; } catch(e){}
+
+// Works with every key style: tries header, then ?key=, then Bearer (for AQ. keys)
+async function gfetch(path, key, opts = {}) {
+  const base = 'https://generativelanguage.googleapis.com/v1beta/' + path;
+  const attempts = [
+    { url: base, headers: { 'x-goog-api-key': key } },
+    { url: base + (base.includes('?') ? '&' : '?') + 'key=' + encodeURIComponent(key), headers: {} }
+  ];
+  if (key.startsWith('AQ.')) attempts.push({ url: base, headers: { 'Authorization': 'Bearer ' + key } });
+  let last;
+  for (const a of attempts) {
+    const res = await fetch(a.url, { ...opts, headers: { ...(opts.headers || {}), ...a.headers } });
+    const data = await res.json().catch(() => ({}));
+    if (res.ok) return data;
+    last = new Error(data.error?.message || res.statusText);
+    if (![400, 401, 403].includes(res.status)) throw last;
+  }
+  throw last;
+}
+
+async function loadModels() {
+  const key = cleanKey($('key').value);
+  if (!key) { $('ks').textContent = ''; return; }
+  $('ks').textContent = 'checking…';
+  try {
+    const d = await gfetch('models?pageSize=200', key);
+    const names = (d.models || [])
+      .filter(m => (m.supportedGenerationMethods || []).includes('generateContent'))
+      .map(m => m.name.replace('models/', ''));
+    $('models').innerHTML = names.map(n => `<option value="${n}">`).join('');
+    if (!names.includes($('model').value)) {
+      const pick = names.filter(n => /flash/.test(n) && !/lite|image|tts|live|thinking|exp/.test(n)).sort().reverse()[0] || names[0];
+      if (pick) $('model').value = pick;
+    }
+    const kt = key.startsWith('AQ.') ? 'AQ. key' : key.startsWith('AIza') ? 'AIza key' : 'key';
+    $('ks').textContent = '✓ ' + kt + ' works · ' + names.length + ' models';
+  } catch (e) { $('ks').textContent = '✗ ' + e.message; }
+}
+$('key').addEventListener('change', () => {
+  const k = cleanKey($('key').value); $('key').value = k;
+  try { localStorage.setItem('gkey', k); } catch(e){}
+  loadModels();
+});
+$('check').onclick = loadModels;
+if ($('key').value) loadModels();
+
+$('attach').onclick = () => $('file').click();
+$('file').onchange = () => {
+  const f = $('file').files[0]; if (!f) return;
+  const r = new FileReader();
+  r.onload = () => {
+    pendingImage = { mime: f.type, data: r.result.split(',')[1], url: r.result };
+    $('thumb').src = r.result; $('thumb').style.display = 'block';
+  };
+  r.readAsDataURL(f);
+  $('file').value = '';
+};
+$('clear').onclick = () => { history = []; pendingImage = null; $('thumb').style.display='none'; $('chat').innerHTML=''; };
+
+function addMsg(text, cls, imgUrl) {
+  const d = document.createElement('div'); d.className = 'msg ' + (cls||'');
+  if (imgUrl) { const i = document.createElement('img'); i.src = imgUrl; d.appendChild(i); }
+  const t = document.createElement('div'); t.textContent = text; d.appendChild(t);
+  $('chat').appendChild(d); $('chat').scrollTop = $('chat').scrollHeight;
+  return d;
+}
+
+function renderGame(el, text) {
+  const m = text.match(/```html\s*([\s\S]*?)```/i);
+  if (!m) return;
+  const code = m[1];
+  const textEl = el.querySelector('div');
+  textEl.textContent = text.replace(m[0], '').trim() || 'Here is your game:';
+  const frame = document.createElement('iframe');
+  frame.setAttribute('sandbox', 'allow-scripts');
+  frame.srcdoc = code;
+  el.appendChild(frame);
+  const dl = document.createElement('button'); dl.textContent = 'Download game.html'; dl.style.marginTop = '8px';
+  dl.onclick = () => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([code], {type:'text/html'}));
+    a.download = 'game.html'; a.click();
+  };
+  el.appendChild(dl);
+}
+
+async function send() {
+  const key = cleanKey($('key').value);
+  const text = $('input').value.trim();
+  if (!key) return addMsg('Paste your API key first (get one free at aistudio.google.com/apikey).', '');
+  if (!text && !pendingImage) return;
+
+  const parts = [];
+  if (pendingImage) parts.push({ inline_data: { mime_type: pendingImage.mime, data: pendingImage.data } });
+  parts.push({ text: text || 'Solve / calculate what is in this image.' });
+  history.push({ role: 'user', parts });
+  addMsg(text, 'user', pendingImage && pendingImage.url);
+  $('input').value = ''; pendingImage = null; $('thumb').style.display = 'none';
+
+  const mode = $('mode').value;
+  const out = addMsg('Thinking…', '');
+  $('send').disabled = true;
+  try {
+    const data = await gfetch(`models/${$('model').value.trim()}:generateContent`, key, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        system_instruction: { parts: [{ text: SYSTEM[mode] }] },
+        contents: history
+      })
+    });
+    const reply = (data.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join('');
+    if (!reply) throw new Error('Empty reply (possibly blocked by safety filters).');
+    history.push({ role: 'model', parts: [{ text: reply }] });
+    out.querySelector('div').textContent = reply;
+    if (mode === 'game') renderGame(out, reply);
+  } catch (e) {
+    history.pop();
+    out.querySelector('div').textContent = 'Error: ' + e.message;
+  }
+  $('send').disabled = false;
+  $('chat').scrollTop = $('chat').scrollHeight;
+}
+
+$('send').onclick = send;
+$('input').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } });
+</script>
+</body>
+</html>

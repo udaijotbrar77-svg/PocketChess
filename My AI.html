@@ -31,7 +31,7 @@ textarea{flex:1;resize:none;height:44px;max-height:140px}
 <header>
   <h1>My AI</h1>
   <input id="key" type="password" placeholder="Paste any Google AI Studio / Gemini API key (AIza… or AQ.…)">
-  <input id="model" list="models" value="gemini-2.5-flash" placeholder="model name" style="width:200px">
+  <input id="model" list="models" value="gemini-3.5-flash-lite" placeholder="model name" style="width:200px">
   <datalist id="models"></datalist>
   <button id="check" title="Test key and load your models">Test key</button>
   <span id="ks" class="hint"></span>
@@ -96,10 +96,11 @@ async function loadModels() {
       .filter(m => (m.supportedGenerationMethods || []).includes('generateContent'))
       .map(m => m.name.replace('models/', ''));
     $('models').innerHTML = names.map(n => `<option value="${n}">`).join('');
-    if (!names.includes($('model').value)) {
-      const pick = names.filter(n => /flash/.test(n) && !/lite|image|tts|live|thinking|exp/.test(n)).sort().reverse()[0] || names[0];
-      if (pick) $('model').value = pick;
-    }
+    const ver = n => parseFloat((n.match(/gemini-(\d+(?:\.\d+)?)/) || [0, 0])[1]);
+    const good = names.filter(n => /^gemini-/.test(n) && /flash/.test(n) && !/image|tts|live|thinking|exp|audio|robotics|embedding/.test(n));
+    good.sort((x, y) => ver(y) - ver(x) || (/lite/.test(x) - /lite/.test(y)));
+    const cur = $('model').value.trim();
+    if (!names.includes(cur) || (ver(cur) > 0 && ver(cur) < 3)) { if (good[0] || names[0]) $('model').value = good[0] || names[0]; }
     const kt = key.startsWith('AQ.') ? 'AQ. key' : key.startsWith('AIza') ? 'AIza key' : 'key';
     $('ks').textContent = '✓ ' + kt + ' works · ' + names.length + ' models';
   } catch (e) { $('ks').textContent = '✗ ' + e.message; }
@@ -117,8 +118,23 @@ $('file').onchange = () => {
   const f = $('file').files[0]; if (!f) return;
   const r = new FileReader();
   r.onload = () => {
-    pendingImage = { mime: f.type, data: r.result.split(',')[1], url: r.result };
-    $('thumb').src = r.result; $('thumb').style.display = 'block';
+    const raw = r.result;
+    const set = (url, mime) => {
+      pendingImage = { mime, data: url.split(',')[1], url };
+      $('thumb').src = url; $('thumb').style.display = 'block';
+    };
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const max = 1600, sc = Math.min(1, max / Math.max(img.width, img.height));
+        const c = document.createElement('canvas');
+        c.width = Math.round(img.width * sc); c.height = Math.round(img.height * sc);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        set(c.toDataURL('image/jpeg', 0.85), 'image/jpeg');
+      } catch (e) { set(raw, f.type); }
+    };
+    img.onerror = () => set(raw, f.type || 'image/jpeg');   // e.g. formats the browser cannot draw
+    img.src = raw;
   };
   r.readAsDataURL(f);
   $('file').value = '';
@@ -169,7 +185,7 @@ async function send() {
   const out = addMsg('Thinking…', '');
   $('send').disabled = true;
   try {
-    const data = await gfetch(`models/${$('model').value.trim()}:generateContent`, key, {
+    const call = () => gfetch(`models/${$('model').value.trim()}:generateContent`, key, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -177,8 +193,18 @@ async function send() {
         contents: history
       })
     });
+    let data;
+    try { data = await call(); }
+    catch (e) {
+      // If Google says the model is retired, switch to the model it suggests and retry once
+      const sug = [...(e.message.matchAll(/models\/([\w.\-]+)/g))].map(m => m[1]).filter(n => n !== $('model').value.trim()).pop();
+      if (sug && /no longer available|not found|deprecated|retired/i.test(e.message)) {
+        $('model').value = sug; out.querySelector('div').textContent = 'Switching to ' + sug + '…';
+        data = await call();
+      } else throw e;
+    }
     const reply = (data.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join('');
-    if (!reply) throw new Error('Empty reply (possibly blocked by safety filters).');
+    if (!reply) throw new Error('Empty reply' + (data.promptFeedback?.blockReason ? ' (blocked: ' + data.promptFeedback.blockReason + ')' : data.candidates?.[0]?.finishReason ? ' (' + data.candidates[0].finishReason + ')' : '') + '. Try rephrasing.');
     history.push({ role: 'model', parts: [{ text: reply }] });
     out.querySelector('div').textContent = reply;
     if (mode === 'game') renderGame(out, reply);

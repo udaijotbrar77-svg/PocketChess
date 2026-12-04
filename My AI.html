@@ -82,6 +82,9 @@ button{cursor:pointer;border:0;background:none}
 @keyframes b{0%,60%,100%{opacity:.3;transform:none}30%{opacity:1;transform:translateY(-3px)}}
 .err{color:var(--bad)}
 .gap{height:8px}
+.errbox{background:var(--accent-soft);border-radius:12px;padding:10px 14px;margin-bottom:8px}
+.note{font-size:12px;opacity:.8;margin-top:4px}
+[data-retry]{margin-top:2px}
 
 /* composer */
 .composer{padding:8px 16px 14px;background:linear-gradient(to top,var(--bg) 70%,transparent)}
@@ -260,7 +263,7 @@ function status(text, cls) { const k = $('ks'); k.textContent = text; k.classNam
 $('modes').onclick = e => { const b = e.target.closest('button'); if (b) setMode(b.dataset.m); };
 $('gear').onclick = () => $('settings').classList.toggle('open');
 $('eye').onclick = () => { const k = $('key'); const s = k.type === 'password'; k.type = s ? 'text' : 'password'; $('eye').textContent = s ? 'Hide' : 'Show'; };
-$('clear').onclick = () => { history = []; clearImage(); showEmpty(); };
+$('clear').onclick = () => { history = []; log = []; try { localStorage.removeItem('myai_chat_v1'); } catch (e) {} clearImage(); showEmpty(); };
 $('wrap').onclick = e => {
   const chip = e.target.closest('.chip'); if (chip) { $('input').value = chip.textContent; $('input').focus(); grow(); if (mode !== 'image') send(); else $('attach').click(); }
   const cp = e.target.closest('[data-copy]');
@@ -269,7 +272,7 @@ $('wrap').onclick = e => {
 function grow() { const t = $('input'); t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight, 160) + 'px'; }
 $('input').addEventListener('input', grow);
 $('input').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); } });
-$('send').onclick = send;
+$('send').onclick = () => send();
 
 /* ---------- image attach (shrinks big photos) ---------- */
 function clearImage() { pendingImage = null; $('thumbwrap').style.display = 'none'; }
@@ -349,44 +352,149 @@ function renderGame(bubble, code, intro) {
   bubble.querySelector('[data-dl]').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([code], { type: 'text/html' })); a.download = 'game.html'; a.click(); };
   bubble.querySelector('[data-code]').onclick = e => { e.target.remove(); bubble.insertAdjacentHTML('beforeend', md('```html\n' + code + '\n```')); scrollDown(); };
 }
-async function send() {
+
+/* ---------- saved chat (this browser only) ---------- */
+const STORE = 'myai_chat_v1';
+let log = [];   // {role:'user'|'ai', text, mode, img}
+function saveLog() {
+  for (let n = 40; n >= 0; n -= 10) {
+    try { localStorage.setItem(STORE, JSON.stringify(log.slice(-n))); return; } catch (e) {}
+  }
+}
+function showReply(out, reply, m) {
+  const g = m === 'game' && reply.match(/```html\s*([\s\S]*?)```/i);
+  if (g) renderGame(out, g[1], reply.replace(g[0], '').trim());
+  else out.innerHTML = md(reply);
+}
+function restoreChat() {
+  try { log = JSON.parse(localStorage.getItem(STORE) || '[]') || []; } catch (e) { log = []; }
+  if (!log.length) return;
+  history = log.map(x => ({ role: x.role === 'ai' ? 'model' : 'user', parts: [{ text: x.text }] }));
+  for (const x of log) {
+    if (x.role === 'user') addMsg('user', esc(x.text) + (x.img ? '<div class="note">📷 photo not saved</div>' : ''));
+    else showReply(addMsg('ai', ''), x.text, x.mode);
+  }
+}
+
+/* ---------- friendly errors ---------- */
+function friendly(e) {
+  const m = (e && e.message) || String(e);
+  if (/quota|429|RESOURCE_EXHAUSTED|rate.?limit|too many requests|exceeded/i.test(m))
+    return '⏳ The AI is busy right now. The free limit (per minute or per day) was reached. Wait a minute and try again, or pick a “flash-lite” model in ⚙️.';
+  if (/app.?check|attestation|appcheck/i.test(m))
+    return '🔒 The security check didn’t pass. Refresh the page and try again. If it keeps happening, the site owner needs to check App Check.';
+  if (/failed to fetch|load failed|network|offline/i.test(m))
+    return '📡 Can’t reach the AI. Check your internet connection and try again.';
+  if (/no longer available|not found|404|not supported/i.test(m))
+    return '🤖 That model isn’t available. Open ⚙️ and choose a different one (try a name with “flash”).';
+  if (/api key|permission|unauthenticated|PERMISSION_DENIED|401|403|invalid/i.test(m))
+    return '🔑 Access problem: ' + m;
+  if (/block|safety|empty reply/i.test(m))
+    return '🙈 The AI couldn’t answer that one. Try rephrasing it.';
+  return '⚠️ Something went wrong: ' + m;
+}
+
+/* ---------- streaming ---------- */
+const toSdk = h => h.map(x => ({ role: x.role, parts: x.parts.map(p => p.inline_data ? { inlineData: { mimeType: p.inline_data.mime_type, data: p.inline_data.data } } : p) }));
+async function streamFirebase(sys, onText) {
+  const model = FB.getGenerativeModel(FB.ai, { model: $('model').value.trim(), systemInstruction: sys });
+  const r = await model.generateContentStream({ contents: toSdk(history) });
+  let full = '';
+  for await (const c of r.stream) { let t = ''; try { t = c.text(); } catch (e) {} if (t) { full += t; onText(full); } }
+  if (!full) full = (await r.response).text();
+  return full;
+}
+async function streamRest(sys, key, onText) {
+  const model = $('model').value.trim();
+  const base = `https://generativelanguage.googleapis.com/v1beta/models/${model}:streamGenerateContent?alt=sse`;
+  const attempts = [
+    { url: base, headers: { 'x-goog-api-key': key } },
+    { url: base + '&key=' + encodeURIComponent(key), headers: {} }
+  ];
+  if (key.startsWith('AQ.')) attempts.push({ url: base, headers: { 'Authorization': 'Bearer ' + key } });
+  const body = JSON.stringify({ system_instruction: { parts: [{ text: sys }] }, contents: history });
+  let last;
+  for (const a of attempts) {
+    const res = await fetch(a.url, { method: 'POST', headers: { 'Content-Type': 'application/json', ...a.headers }, body });
+    if (!res.ok) {
+      const d = await res.json().catch(() => ({}));
+      last = new Error(d.error?.message || res.statusText);
+      if (![400, 401, 403].includes(res.status)) throw last;
+      continue;
+    }
+    const reader = res.body.getReader(), dec = new TextDecoder();
+    let buf = '', full = '';
+    for (;;) {
+      const { value, done } = await reader.read(); if (done) break;
+      buf += dec.decode(value, { stream: true });
+      let i;
+      while ((i = buf.indexOf('\n')) >= 0) {
+        const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1);
+        if (!line.startsWith('data:')) continue;
+        const js = line.slice(5).trim(); if (!js || js === '[DONE]') continue;
+        let j; try { j = JSON.parse(js); } catch (e) { continue; }
+        if (j.error) throw new Error(j.error.message);
+        const t = (j.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join('');
+        if (t) { full += t; onText(full); }
+      }
+    }
+    if (!full) throw new Error('Empty reply. Try rephrasing.');
+    return full;
+  }
+  throw last;
+}
+
+/* ---------- send ---------- */
+async function send(retry) {
   if (busy) return;
   const key = cleanKey($('key').value);
-  const text = $('input').value.trim();
-  if (!text && !pendingImage) return;
+  const text = retry ? retry.text : $('input').value.trim();
+  const img = retry ? retry.img : pendingImage;
+  if (!text && !img) return;
   if (!key && !FB.ready) { $('settings').classList.add('open'); $('key').focus(); status('add your key', 'bad'); return; }
 
+  const sendText = text || 'Solve / calculate what is in this image.';
   const parts = [];
-  if (pendingImage) parts.push({ inline_data: { mime_type: pendingImage.mime, data: pendingImage.data } });
-  parts.push({ text: text || 'Solve / calculate what is in this image.' });
+  if (img) parts.push({ inline_data: { mime_type: img.mime, data: img.data } });
+  parts.push({ text: sendText });
   history.push({ role: 'user', parts });
-  addMsg('user', esc(text), pendingImage && pendingImage.url);
-  $('input').value = ''; grow(); clearImage();
+  const userB = addMsg('user', esc(text), img && img.url);
+  if (!retry) { $('input').value = ''; grow(); clearImage(); }
 
   const m = mode;
   const out = addMsg('ai', '<span class="dots"><i></i><i></i><i></i></span>');
   busy = true; $('send').disabled = true;
-  const call = () => FB.ready ? fbCall(SYSTEM[m]) : gfetch(`models/${$('model').value.trim()}:generateContent`, key, {
-    method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ system_instruction: { parts: [{ text: SYSTEM[m] }] }, contents: history })
-  });
+
+  let partial = '', raf = null;
+  const paint = t => {
+    if (m === 'game') out.innerHTML = '<span class="dots"><i></i><i></i><i></i></span> Writing your game… ' + Math.max(1, Math.round(t.length / 1000)) + 'k characters';
+    else { out.innerHTML = md(t); const c = $('chat'); if (c.scrollHeight - c.scrollTop - c.clientHeight < 160) c.scrollTop = c.scrollHeight; }
+  };
+  const onText = full => { partial = full; if (!raf) raf = requestAnimationFrame(() => { raf = null; paint(partial); }); };
+  const run = () => FB.ready ? streamFirebase(SYSTEM[m], onText) : streamRest(SYSTEM[m], key, onText);
+
   try {
-    let data;
-    try { data = await call(); }
+    let reply;
+    try { reply = await run(); }
     catch (e) {
       const sug = [...e.message.matchAll(/models\/([\w.\-]+)/g)].map(x => x[1]).filter(n => n !== $('model').value.trim()).pop();
-      if (sug && /no longer available|not found|deprecated|retired/i.test(e.message)) { $('model').value = sug; data = await call(); }
+      if (sug && !partial && /no longer available|not found|deprecated|retired/i.test(e.message)) { $('model').value = sug; reply = await run(); }
       else throw e;
     }
-    const reply = (data.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join('');
-    if (!reply) throw new Error('Empty reply' + (data.promptFeedback?.blockReason ? ' (blocked: ' + data.promptFeedback.blockReason + ')' : data.candidates?.[0]?.finishReason ? ' (' + data.candidates[0].finishReason + ')' : '') + '. Try rephrasing.');
+    if (raf) { cancelAnimationFrame(raf); raf = null; }
     history.push({ role: 'model', parts: [{ text: reply }] });
-    const g = m === 'game' && reply.match(/```html\s*([\s\S]*?)```/i);
-    if (g) renderGame(out, g[1], reply.replace(g[0], '').trim());
-    else out.innerHTML = md(reply);
+    log.push({ role: 'user', text: sendText, mode: m, img: !!img }, { role: 'ai', text: reply, mode: m });
+    saveLog();
+    showReply(out, reply, m);
   } catch (e) {
+    if (raf) { cancelAnimationFrame(raf); raf = null; }
     history.pop();
-    out.innerHTML = `<span class="err">${esc(e.message)}</span>`;
+    out.innerHTML = (partial && m !== 'game' ? md(partial) + '<div class="gap"></div>' : '') +
+      `<div class="errbox">${esc(friendly(e))}</div><button class="btn" data-retry>Try again</button>`;
+    out.querySelector('[data-retry]').onclick = () => {
+      userB.parentElement.remove(); out.parentElement.remove();
+      send({ text, img });
+    };
   }
   busy = false; $('send').disabled = false; scrollDown();
 }
@@ -394,6 +502,7 @@ async function send() {
 /* ---------- start ---------- */
 try { $('key').value = localStorage.getItem('gkey') || ''; } catch (e) {}
 setMode('chat');
+restoreChat();
 (async () => {
   try {
     if (await fbInit()) {

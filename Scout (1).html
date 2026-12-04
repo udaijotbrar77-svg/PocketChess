@@ -90,6 +90,7 @@ section{display:none}section.on{display:block}
 <button class="go" id="b" type="submit">ASK</button>
 </form>
 <div class="chips" id="ex"></div>
+<div class="cfg" id="gcfg" style="margin-top:14px"></div>
 <div id="out" aria-live="polite"></div>
 <div class="hist" id="hist"></div>
 </section>
@@ -166,6 +167,32 @@ return{t:'GITHUB · TOP REPOSITORIES',h:'<ul class="src">'+it.map(x=>'<li><a hre
 const x0=()=>5;
 async function srcHN(q,type,kw){const k=kw.filter(w=>!NEWSW.has(w)).join(' ');if(!k)return null;const d=await tj('https://hn.algolia.com/api/v1/search?tags=story&hitsPerPage=4&query='+encodeURIComponent(k));const it=(d.hits||[]).filter(x=>x.title);if(!it.length)return null;
 return{t:'HACKER NEWS · TECH DISCUSSION',h:'<ul class="src">'+it.map(x=>'<li><a href="'+esc(x.url||('https://news.ycombinator.com/item?id='+x.objectID))+'" target="_blank" rel="noopener">'+esc(x.title)+'</a> <span class="note">'+x.points+' points</span></li>').join('')+'</ul>',pri:2}}
+
+// ---------- GEMINI + GOOGLE SEARCH ----------
+const GDEF='AQ.Ab8RN6LNez80MP4LbofnY_1cP0nZyZOJ6B9huTdyIdqGvGGUQg';let GKEY=GDEF;try{GKEY=localStorage.getItem('scout_gkey')||GDEF}catch(e){}
+const GMODEL='gemini-2.5-flash';
+const GSYS='You are Scout, a search assistant. Use Google Search to answer the question with current, accurate information. Be concise and plain: 2 to 6 short sentences, or a short bullet list when the question asks for a list. If sources disagree or you are unsure, say so. Do not invent facts.';
+function gcfgDraw(){const c=$('#gcfg');if(GKEY){c.innerHTML='<div>🔎 Google search via Gemini is on. <button class="mini" id="gf">forget key</button></div>'}else{c.innerHTML='<b style="color:var(--ink)">Optional: turn on Google search</b><details style="margin-top:6px"><summary style="cursor:pointer">Set up Gemini (free key)</summary><div style="margin-top:8px">Get a free key at <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>. Scout then asks Gemini, which searches Google and answers with sources. The key is stored only on this device and is sent only to Google. Free plans have daily limits.</div><input id="gk" type="password" placeholder="Paste your Gemini key (starts with AIza or AQ.)" autocomplete="off"><div class="row"><button class="go" id="gs" style="padding:10px">SAVE KEY</button></div><div id="ge" class="err" style="margin-top:6px"></div></details>';$('#gs').onclick=()=>{const v=$('#gk').value.trim();if(!/^(AIza|AQ\.)[\w.-]{20,}$/.test(v)){$('#ge').textContent='That does not look like a Gemini key. It should start with AIza or AQ.';return}GKEY=v;try{localStorage.setItem('scout_gkey',GKEY)}catch(e){}gcfgDraw()}}
+const gf=$('#gf');if(gf)gf.onclick=()=>{GKEY='';try{localStorage.removeItem('scout_gkey')}catch(e){}gcfgDraw()}}
+async function srcGemini(q){
+ const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),30000);
+ try{
+  const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+GMODEL+':generateContent',{method:'POST',signal:ctl.signal,headers:{'content-type':'application/json','x-goog-api-key':GKEY},body:JSON.stringify({systemInstruction:{parts:[{text:GSYS}]},contents:[{role:'user',parts:[{text:q}]}],tools:[{google_search:{}}]})});
+  if(!r.ok){let m='';try{const jj=await r.json();m=jj.error&&jj.error.message||''}catch(e){}
+   return{ok:false,err:r.status===429?'Gemini free limit reached for now. Try again later.':(r.status===400||r.status===403)&&/key|permission|api_key/i.test(m)?'Gemini rejected your key. Check it, or save a new one.':'Gemini returned an error ('+r.status+').'}}
+  const d=await r.json(),cand=d.candidates&&d.candidates[0];
+  const text=cand&&cand.content&&cand.content.parts?cand.content.parts.map(x=>x.text||'').join('').trim():'';
+  if(!text)return{ok:false,err:cand&&cand.finishReason==='SAFETY'?'Gemini declined to answer that one.':'Gemini sent back no answer.'};
+  const gm=cand.groundingMetadata||{},seen=new Set(),src=[];
+  (gm.groundingChunks||[]).forEach(c=>{const w=c.web;if(w&&w.uri&&!seen.has(w.uri)){seen.add(w.uri);src.push(w)}});
+  let h='<div class="ans">'+inl(text)+'</div>';
+  if(src.length)h+='<ul class="src" style="margin-top:10px">'+src.slice(0,8).map(w=>'<li><a href="'+esc(w.uri)+'" target="_blank" rel="noopener">'+esc(w.title||'Source')+'</a></li>').join('')+'</ul>';
+  else h+='<div class="note">Gemini did not cite any web sources for this one, so double-check it.</div>';
+  const sq=(gm.webSearchQueries||[]).slice(0,3);
+  h+='<div class="note">Answered by Gemini with Google Search'+(sq.length?' · searched: '+esc(sq.join('; ')):'')+'. Double-check anything important.</div>';
+  return{ok:true,html:card('GOOGLE SEARCH · GEMINI',h)};
+ }catch(e){return{ok:false,err:e.name==='AbortError'?'Gemini took too long.':/Failed to fetch|NetworkError|Load failed/i.test(e.message)?'Could not reach Gemini. Check your connection.':'Gemini had a problem.'}}
+ finally{clearTimeout(to)}}
 async function ask(raw){const q=raw.trim();if(!q)return;qi.value=q;btn.disabled=true;save(q);rep.ok=[];rep.bad=[];
 show(card('SEARCHING','<span class="spin"></span>Checking sources…'));
 try{
@@ -179,6 +206,7 @@ if(/^(how are you|how r u|whats up|what's up|who are you|what are you|what can y
 const mk=low.match(/^(?:can you |could you |please |pls )*(make|create|build|write|generate|code|design|draw|develop|program)\s+(?:me\s+)?(?:an?\s+|the\s+|some\s+)?(.+)$/);
 if(mk){const topic=mk[2].replace(/\b(html|file|page|program|script|app|game)\b/g,m=>m).trim();const intro=card('I CAN NOT MAKE THINGS','<div class="ans"><p>I am only a search tool, so I can not write code, games or files. I can show you existing projects and tutorials for “'+esc(topic)+'”. To have AI write it for you, open the <b>CODE AI</b> tab.</p></div>');let g=null,so=null;try{g=await srcGit(topic)}catch(e){}try{so=await srcTech(topic+' tutorial')}catch(e){}show(intro+(g?card(g.t,g.h):'')+(so?card(so.t,so.h):'')+(g||so?'':card('NO RESULTS','<p class="err">I could not reach GitHub or Stack Overflow just now.</p>')));return}
 if(words(q).length===1&&q.length<4){show(card('TELL ME MORE','<div class="ans"><p>That is too short for me to search well. Try a full question.</p></div>'));return}
+let gnote='';if(GKEY){show(card('SEARCHING','<span class="spin"></span>Asking Google via Gemini…'));const g=await srcGemini(q);if(g.ok){show(g.html);return}gnote=card('GEMINI','<p class="err">'+esc(g.err)+'</p><div class="note">Showing results from the other sources instead.</div>')}
 const type=qType(q),kw=keywords(q),isNews=INT.news.test(q),isW=INT.weather.test(q),isT=INT.tech.test(q),isB=INT.books.test(q),isC=INT.country.test(q),isG=INT.gh.test(q);
 const jobs=[];const add=(name,p)=>jobs.push(p.then(r=>{if(r){rep.ok.push(name);return r}rep.bad.push(name+' (nothing found)');return null}).catch(()=>{rep.bad.push(name);return null}));
 if(isW)add('Open-Meteo weather',srcWeather(q));
@@ -190,11 +218,11 @@ const onlyLive=((isW||isC)&&!isNews)||(/\bgithub\b/i.test(q)&&!isNews);
 if(!onlyLive)add('Wikipedia',srcWiki(q,type,kw));
 if(isNews){const p=srcNews(q,type,kw,true);jobs.push(p.then(r=>r).catch(()=>null))}
 const res=(await Promise.all(jobs)).filter(Boolean);
-if(!res.length){show(card('NO RESULTS','<p class="err">I could not find anything for that. Try different words or a simpler question.</p>'));return}
+if(!res.length){show(gnote+card('NO RESULTS','<p class="err">I could not find anything for that. Try different words or a simpler question.</p>'));return}
 if(isNews)res.forEach(r=>{if(r.t.indexOf('NEWS')===0)r.pri=8});
 res.sort((a,b)=>b.pri-a.pri);
 const okN=[...new Set(rep.ok)],badN=[...new Set(rep.bad)];
-show(res.map(r=>card(r.t,r.h)).join('')+'<div class="note" style="margin-top:14px">Sources that answered: '+esc(okN.join(', ')||'none')+(badN.length?'. Did not answer: '+esc(badN.join(', ')):'')+'. Double-check anything important.</div>');
+show(gnote+res.map(r=>card(r.t,r.h)).join('')+'<div class="note" style="margin-top:14px">Sources that answered: '+esc(okN.join(', ')||'none')+(badN.length?'. Did not answer: '+esc(badN.join(', ')):'')+'. Double-check anything important.</div>');
 }catch(e){show(card('PROBLEM','<p class="err">'+(navigator.onLine===false?'You are offline. Connect to the internet and try again.':'Something went wrong while searching. Check your connection and try again.')+'</p>'))}
 finally{btn.disabled=false;renderHist()}}
 async function dict(w){try{const d=await j('https://api.dictionaryapi.dev/api/v2/entries/en/'+encodeURIComponent(w));if(!Array.isArray(d)||!d[0])return null;const e=d[0];const m=(e.meanings||[]).slice(0,3).map(m=>'<p><b>'+esc(m.partOfSpeech)+'</b> · '+esc(m.definitions[0].definition)+(m.definitions[0].example?'<br><span class="note">“'+esc(m.definitions[0].example)+'”</span>':'')+'</p>').join('');return card('DEFINITION · '+esc(e.word.toUpperCase()),'<div class="ans">'+m+'</div><div class="note">From the Free Dictionary API.</div>')}catch(x){return null}}
@@ -202,7 +230,7 @@ function hist(){try{return JSON.parse(localStorage.getItem('scout_h')||'[]')}cat
 function save(q){try{const h=hist().filter(x=>x!==q);h.unshift(q);localStorage.setItem('scout_h',JSON.stringify(h.slice(0,8)))}catch(e){}}
 function renderHist(){const h=hist(),el=$('#hist');if(!h.length){el.innerHTML='';return}el.innerHTML='Recent: '+h.map((x,i)=>'<a href="#" data-i="'+i+'" style="color:var(--dim)">'+esc(x)+'</a>').join(' · ')+' &nbsp; <button id="hc">clear</button>';el.querySelectorAll('a').forEach(a=>a.onclick=e=>{e.preventDefault();ask(h[+a.dataset.i])});$('#hc').onclick=()=>{try{localStorage.removeItem('scout_h')}catch(e){}renderHist()}}
 $('#f').onsubmit=e=>{e.preventDefault();ask(qi.value)};
-renderHist();
+renderHist();gcfgDraw();
 
 // ---------- tabs ----------
 function tab(t){document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('on',b.dataset.t===t));document.querySelectorAll('section').forEach(x=>x.classList.toggle('on',x.id==='tab-'+t));cur=t;try{localStorage.setItem('scout_tab',t)}catch(e){}if(t==='code')setTimeout(()=>$('#ci').focus(),50)}

@@ -108,7 +108,7 @@ button{cursor:pointer;border:0;background:none}
 
 <div id="settings">
   <div class="row">
-    <div class="field">
+    <div class="field" id="keyfield">
       <label for="key">Google AI Studio API key (AIza… or AQ.…)</label>
       <div class="keywrap">
         <input id="key" type="password" placeholder="Paste your key" autocomplete="off" spellcheck="false">
@@ -125,7 +125,7 @@ button{cursor:pointer;border:0;background:none}
     <button class="btn primary" id="check">Test key</button>
     <button class="btn" id="clear">Clear chat</button>
   </div>
-  <div class="help">Your key stays in this browser only. Get a free one at <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>.</div>
+  <div class="help" id="keyhelp">Your key stays in this browser only. Get a free one at <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>.</div>
 </div>
 
 <div class="modes" id="modes">
@@ -147,6 +147,48 @@ button{cursor:pointer;border:0;background:none}
 </div>
 
 <script>
+/* ============ FIREBASE (optional) ============
+   Paste your Firebase web config below to switch the page to Firebase mode:
+   nobody needs a key and your Gemini key never appears in this page.
+   Leave FIREBASE_CONFIG as null to keep the "paste your own key" mode.   */
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyD8VAwMSw4vvvZUmjFnHZb6r6c4dggwZdU",
+  authDomain: "my-ai-68a66.firebaseapp.com",
+  projectId: "my-ai-68a66",
+  storageBucket: "my-ai-68a66.firebasestorage.app",
+  messagingSenderId: "663067646238",
+  appId: "1:663067646238:web:277fff79459082e0aa510f"
+};
+/* e.g. { apiKey:"...", authDomain:"...", projectId:"...", storageBucket:"...", messagingSenderId:"...", appId:"..." } */
+const RECAPTCHA_SITE_KEY = '6LdwgT8uAAAAALETnfPOhFKqB79BU9wy1Q2gvuKz';   // App Check: reCAPTCHA Enterprise site key from the Firebase console
+const FIREBASE_SDK_VERSION = '12.5.0';
+
+const FB = { ready: false };
+async function fbInit() {
+  if (!FIREBASE_CONFIG) return false;
+  const base = 'https://www.gstatic.com/firebasejs/' + FIREBASE_SDK_VERSION + '/';
+  const [{ initializeApp }, { getAI, getGenerativeModel, GoogleAIBackend }] =
+    await Promise.all([import(base + 'firebase-app.js'), import(base + 'firebase-ai.js')]);
+  const app = initializeApp(FIREBASE_CONFIG);
+  if (RECAPTCHA_SITE_KEY) {
+    const { initializeAppCheck, ReCaptchaEnterpriseProvider } = await import(base + 'firebase-app-check.js');
+    initializeAppCheck(app, { provider: new ReCaptchaEnterpriseProvider(RECAPTCHA_SITE_KEY), isTokenAutoRefreshEnabled: true });
+  }
+  FB.ai = getAI(app, { backend: new GoogleAIBackend() });
+  FB.getGenerativeModel = getGenerativeModel;
+  FB.ready = true;
+  return true;
+}
+// Same request, sent through Firebase AI Logic (SDK uses camelCase for image data)
+async function fbCall(systemText) {
+  const model = FB.getGenerativeModel(FB.ai, { model: $('model').value.trim(), systemInstruction: systemText });
+  const contents = history.map(h => ({
+    role: h.role,
+    parts: h.parts.map(p => p.inline_data ? { inlineData: { mimeType: p.inline_data.mime_type, data: p.inline_data.data } } : p)
+  }));
+  const r = await model.generateContent({ contents });
+  return { candidates: [{ content: { parts: [{ text: r.response.text() }] } }] };
+}
 const $ = id => document.getElementById(id);
 const SYSTEM = {
   chat: "You are a helpful, friendly assistant. Be clear and concise.",
@@ -298,7 +340,7 @@ async function send() {
   const key = cleanKey($('key').value);
   const text = $('input').value.trim();
   if (!text && !pendingImage) return;
-  if (!key) { $('settings').classList.add('open'); $('key').focus(); status('add your key', 'bad'); return; }
+  if (!key && !FB.ready) { $('settings').classList.add('open'); $('key').focus(); status('add your key', 'bad'); return; }
 
   const parts = [];
   if (pendingImage) parts.push({ inline_data: { mime_type: pendingImage.mime, data: pendingImage.data } });
@@ -310,7 +352,7 @@ async function send() {
   const m = mode;
   const out = addMsg('ai', '<span class="dots"><i></i><i></i><i></i></span>');
   busy = true; $('send').disabled = true;
-  const call = () => gfetch(`models/${$('model').value.trim()}:generateContent`, key, {
+  const call = () => FB.ready ? fbCall(SYSTEM[m]) : gfetch(`models/${$('model').value.trim()}:generateContent`, key, {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ system_instruction: { parts: [{ text: SYSTEM[m] }] }, contents: history })
   });
@@ -338,7 +380,19 @@ async function send() {
 /* ---------- start ---------- */
 try { $('key').value = localStorage.getItem('gkey') || ''; } catch (e) {}
 setMode('chat');
-if ($('key').value) loadModels(); else $('settings').classList.add('open');
+(async () => {
+  try {
+    if (await fbInit()) {
+      $('keyfield').style.display = 'none'; $('check').style.display = 'none'; $('keyhelp').style.display = 'none';
+      status('✓ Firebase', 'ok');
+      return;
+    }
+  } catch (e) {
+    status('✗ Firebase: ' + e.message, 'bad');
+    $('settings').classList.add('open');
+  }
+  if ($('key').value) loadModels(); else $('settings').classList.add('open');
+})();
 </script>
 </body>
 </html>

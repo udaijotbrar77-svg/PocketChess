@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Scout · ask anything</title>
+<style>
+:root{--bg:#0b0f1a;--card:#131a2a;--line:#243049;--ink:#eaf0ff;--dim:#93a1c0;--acc:#7ee8f7;--gold:#ffd23f;--bad:#ff9ab0}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+body{min-height:100vh;padding:calc(env(safe-area-inset-top,0px) + 28px) 16px 60px}
+main{max-width:720px;margin:0 auto}
+h1{font-size:2rem;letter-spacing:.04em;margin:0 0 4px}
+h1 span{color:var(--acc)}
+.sub{color:var(--dim);margin:0 0 22px}
+form{display:flex;gap:8px}
+input[type=text]{flex:1;min-width:0;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:14px 16px;font-size:1rem}
+input[type=text]:focus{outline:2px solid var(--acc);border-color:transparent}
+button{font:inherit;cursor:pointer}
+.go{background:var(--acc);color:#04202a;border:0;border-radius:14px;padding:0 20px;font-weight:800;letter-spacing:.04em}
+.go:disabled{opacity:.5}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 4px}
+.chip{background:transparent;color:var(--dim);border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:.85rem}
+.chip:hover{color:var(--ink);border-color:var(--acc)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px 18px 14px;margin-top:18px}
+.card h2{font-size:.78rem;letter-spacing:.14em;color:var(--dim);margin:0 0 10px;font-weight:700}
+.ans{font-size:1.08rem}
+.ans p{margin:0 0 10px}
+.ans mark{background:rgba(255,210,63,.18);color:var(--gold);border-radius:4px;padding:0 2px}
+.big{font-size:2.2rem;font-weight:800;color:var(--gold)}
+.src a{color:var(--acc);text-decoration:none}
+.src a:hover{text-decoration:underline}
+.src li{margin:4px 0}
+ul{padding-left:18px;margin:0}
+details summary{cursor:pointer;color:var(--acc);margin-top:6px}
+.note{color:var(--dim);font-size:.82rem;margin-top:12px}
+.err{color:var(--bad)}
+.spin{display:inline-block;width:14px;height:14px;border:2px solid var(--line);border-top-color:var(--acc);border-radius:50%;animation:s .8s linear infinite;vertical-align:-2px;margin-right:8px}
+@keyframes s{to{transform:rotate(360deg)}}
+.hist{margin-top:28px;color:var(--dim);font-size:.85rem}
+.hist button{background:none;border:0;color:var(--dim);text-decoration:underline;padding:0}
+</style>
+</head>
+<body>
+<main>
+<h1>SCOUT<span>.</span></h1>
+<p class="sub"></p>
+<form id="f" autocomplete="off">
+<input id="q" type="text" placeholder="Ask anything, e.g. who invented the telephone?" aria-label="Your question" maxlength="200" autofocus>
+<button class="go" id="b" type="submit">ASK</button>
+</form>
+<div class="chips" id="ex"></div>
+<div id="out" aria-live="polite"></div>
+<div class="hist" id="hist"></div>
+</main>
+<script>
+(()=>{
+const $=s=>document.querySelector(s),out=$('#out'),qi=$('#q'),btn=$('#b');
+const EX=['Latest news about Australia','Weather in Sydney','Who invented the telephone?','Capital of Japan','Best python game libraries on GitHub','How do I reverse a string in Python?','Define serendipity','12 * (7 + 5) / 3'];
+EX.forEach(t=>{const c=document.createElement('button');c.type='button';c.className='chip';c.textContent=t;c.onclick=()=>{qi.value=t;ask(t)};$('#ex').appendChild(c)});
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const STOP=new Set('a an the is are was were be been am do does did of in on at to for from by with and or as it its this that these those what who whom whose which when where why how much many long tall old big far fast about into over under than then there their his her he she they we you i me my your our us can could would should will shall has have had not no yes also any some tell please give name'.split(' '));
+const stem=w=>w.length>5?w.slice(0,5):w.replace(/(ing|ed|es|s)$/,'');
+const words=t=>(t.toLowerCase().match(/[a-z0-9]+/g)||[]);
+function keywords(q){return words(q).filter(w=>!STOP.has(w)&&w.length>1)}
+function cleanQuery(q){return q.replace(/[?!.]+$/,'').replace(/^(please\s+)?(tell me|can you tell me|do you know|i want to know|i wonder)\s+/i,'').replace(/^(what|who|when|where|why|how)\s+(is|are|was|were|did|does|do|has|have|had)\s+(the\s+|a\s+|an\s+)?/i,'').trim()||q}
+function qType(q){q=q.toLowerCase();if(/\bhow (many|much|tall|high|long|far|old|big|fast|heavy|deep|wide)\b/.test(q))return'num';if(/\b(when|what year|what date|how old)\b/.test(q))return'date';if(/\bwho\b/.test(q))return'who';if(/^(what|who) (is|are|was|were)\b|^define\b/.test(q))return'def';return'gen'}
+function calc(q){const e=q.replace(/[x×]/gi,'*').replace(/÷/g,'/').replace(/\^/g,'**').replace(/,/g,'').replace(/^(what is|what's|calculate|calc|=)\s*/i,'').replace(/=\s*$/,'').trim();if(!/^[\d+\-*/().%\s*]+$/.test(e)||!/\d/.test(e)||!/[+\-*/%]/.test(e))return null;try{const v=Function('"use strict";return ('+e+')')();if(typeof v==='number'&&isFinite(v))return{expr:e,val:Math.round(v*1e10)/1e10}}catch(x){}return null}
+async function j(u){const r=await fetch(u);if(!r.ok)throw new Error('http '+r.status);return r.json()}
+const WP='https://en.wikipedia.org/w/api.php?format=json&origin=*&';
+function sentences(t){return t.replace(/\n+/g,' ').replace(/\s+/g,' ').split(/(?<=[.!?])\s+(?=[A-Z0-9"'(])/).map(s=>s.trim()).filter(s=>s.length>25&&s.length<420)}
+function score(s,kw,type,i,titleKw){const sw=new Set(words(s).map(stem));let sc=0;kw.forEach(k=>{if(sw.has(stem(k)))sc+=2});titleKw.forEach(k=>{if(sw.has(stem(k)))sc+=.5});if(type==='num'&&/\d/.test(s))sc+=2;if(type==='date'&&/\b(1[0-9]{3}|20[0-9]{2}|january|february|march|april|may|june|july|august|september|october|november|december)\b/i.test(s))sc+=2.5;if((type==='def'||type==='who')&&i===0)sc+=2.5;sc+=Math.max(0,1.2-i*.08);if(/\(listen\)|disambiguation/.test(s))sc-=3;return sc}
+function hl(s,kw){let h=esc(s);kw.filter(k=>k.length>2).forEach(k=>{h=h.replace(new RegExp('\\b('+k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\w*)','ig'),'<mark>$1</mark>')});return h}
+function show(html){out.innerHTML=html}
+function card(t,b){return '<div class="card"><h2>'+t+'</h2>'+b+'</div>'}
+const FEEDS=[['ABC News','https://www.abc.net.au/news/feed/51120/rss.xml'],['news.com.au','https://www.news.com.au/content-feeds/latest-news-national/'],['Sydney Morning Herald','https://www.smh.com.au/rss/feed.xml'],['SBS News','https://www.sbs.com.au/news/feed'],['BBC News','https://feeds.bbci.co.uk/news/rss.xml'],['The Guardian','https://www.theguardian.com/world/rss'],['Al Jazeera','https://www.aljazeera.com/xml/rss/all.xml'],['NPR','https://feeds.npr.org/1001/rss.xml']];
+const NEWSW=new Set('news latest headlines headline today happening breaking current recent week now about on update updates story stories'.split(' '));
+function tj(u,ms){const c=new AbortController(),t=setTimeout(()=>c.abort(),ms||7000);return fetch(u,{signal:c.signal}).then(r=>{if(!r.ok)throw new Error('http '+r.status);return r.json()}).finally(()=>clearTimeout(t))}
+const strip=h=>String(h||'').replace(/<[^>]*>/g,' ').replace(/&nbsp;|&#160;/g,' ').replace(/&amp;/g,'&').replace(/&quot;|&#8220;|&#8221;/g,'"').replace(/&#8217;|&#39;/g,"'").replace(/\s+/g,' ').trim();
+const INT={news:/\b(news|latest|headlines?|breaking|happening|current events|this week|today|update)\b/i,weather:/\b(weather|forecast|temperature)\b/i,tech:/\b(code|coding|javascript|python|java|css|html|error|exception|function|api|bug|git|sql|react|node|linux|android|programming|compile|regex|array|typescript)\b/i,books:/\b(book|books|novel|novels|author|wrote|written by|isbn)\b/i,country:/\b(capital|population|currency|official language|flag)\b.*\b(of|in)\b/i,gh:/\b(github|repo|repos|repository|repositories|open source|open-source|library|libraries|framework|package)\b/i};
+const rep={ok:[],bad:[]};
+async function srcWiki(q,type,kw){const sq=cleanQuery(q);const s=await tj(WP+'action=query&list=search&srlimit=5&srprop=&srsearch='+encodeURIComponent(sq));const hits=(s.query&&s.query.search||[]).map(x=>x.title);if(!hits.length)return null;const titles=hits.slice(0,3);
+const ex=await tj(WP+'action=query&prop=extracts|info&inprop=url&explaintext=1&exlimit=1&exsectionformat=plain&redirects=1&titles='+encodeURIComponent(titles[0]));
+const ex2=await tj(WP+'action=query&prop=extracts|info&inprop=url&explaintext=1&exintro=1&exlimit=2&redirects=1&titles='+encodeURIComponent(titles.slice(1).join('|'))).catch(()=>null);
+const pages=[];[ex,ex2].forEach(r=>{if(r&&r.query&&r.query.pages)Object.values(r.query.pages).forEach(p=>{if(p.extract)pages.push(p)})});pages.sort((a,b)=>titles.indexOf(a.title)-titles.indexOf(b.title));if(!pages.length)return null;
+const cand=[];pages.forEach((p,pi)=>{const tk=words(p.title).filter(w=>!STOP.has(w));sentences(p.extract).slice(0,60).forEach((st,i)=>{cand.push({s:st,sc:score(st,kw,type,i,tk)*(pi===0?1.15:1),p,i})})});cand.sort((a,b)=>b.sc-a.sc);
+const best=cand.slice(0,3).sort((a,b)=>a.p===b.p?a.i-b.i:titles.indexOf(a.p.title)-titles.indexOf(b.p.title)),more=cand.slice(3,8).sort((a,b)=>b.sc-a.sc),top=best[0].p;
+let h='<div class="ans">'+best.map(x=>'<p>'+hl(x.s,kw)+'</p>').join('')+'</div>';if(more.length)h+='<details><summary>More from these pages</summary><div class="ans" style="margin-top:8px">'+more.map(x=>'<p>'+hl(x.s,kw)+'</p>').join('')+'</div></details>';
+const used=[...new Map(pages.map(p=>[p.title,p])).values()];
+h+='<ul class="src" style="margin-top:10px">'+used.map(p=>'<li><a href="'+esc(p.fullurl||('https://en.wikipedia.org/wiki/'+encodeURIComponent(p.title.replace(/ /g,'_'))))+'" target="_blank" rel="noopener">'+esc(p.title)+'</a> <span class="note">Wikipedia</span></li>').join('')+'</ul>';
+return{t:'WIKIPEDIA · '+esc(top.title.toUpperCase()),h,pri:3}}
+async function getFeed(name,url){const k='scout_f_'+url;try{const c=JSON.parse(sessionStorage.getItem(k)||'null');if(c&&Date.now()-c.t<6e5)return c.items}catch(e){}const d=await tj('https://api.rss2json.com/v1/api.json?rss_url='+encodeURIComponent(url),8000);if(!d||d.status!=='ok'||!Array.isArray(d.items))throw new Error('feed');const items=d.items.slice(0,25).map(x=>({n:name,title:strip(x.title),desc:strip(x.description||x.content).slice(0,220),link:x.link,date:x.pubDate}));try{sessionStorage.setItem(k,JSON.stringify({t:Date.now(),items}))}catch(e){}return items}
+async function srcNews(q,type,kw,wantLatest){const k2=kw.filter(w=>!NEWSW.has(w));const res=await Promise.allSettled(FEEDS.map(f=>getFeed(f[0],f[1]).then(it=>({n:f[0],it}))));let all=[];res.forEach((r,i)=>{if(r.status==='fulfilled'){rep.ok.push(FEEDS[i][0]);all=all.concat(r.value.it)}else rep.bad.push(FEEDS[i][0])});if(!all.length)return null;
+let list;if(k2.length){list=all.map(x=>{const sw=new Set(words(x.title+' '+x.desc).map(stem));let sc=0;k2.forEach(k=>{if(sw.has(stem(k)))sc+=1});const tw=new Set(words(x.title).map(stem));k2.forEach(k=>{if(tw.has(stem(k)))sc+=1});return{...x,sc}}).filter(x=>x.sc>=Math.min(2,k2.length)).sort((a,b)=>b.sc-a.sc||new Date(b.date)-new Date(a.date)).slice(0,7)}else{const by={};all.forEach(x=>{(by[x.n]=by[x.n]||[]).push(x)});list=[];Object.values(by).forEach(a=>list.push(...a.slice(0,2)))}
+if(!list.length)return wantLatest?null:null;
+return{t:k2.length?'NEWS · MATCHING HEADLINES':'NEWS · LATEST HEADLINES',h:'<ul class="src news">'+list.map(x=>'<li><a href="'+esc(x.link)+'" target="_blank" rel="noopener">'+hl(x.title,k2)+'</a> <span class="note">'+esc(x.n)+(x.date?' · '+esc(new Date(x.date.replace(' ','T')+(/Z|[+-]\d\d:?\d\d$/.test(x.date)?'':'Z')).toLocaleDateString(undefined,{day:'numeric',month:'short'})):'')+'</span>'+(x.desc?'<div class="note" style="margin:2px 0 6px">'+esc(x.desc)+'</div>':'')+'</li>').join('')+'</ul>',pri:k2.length?5:4}}
+const WMO=c=>c===0?'Clear sky':c<=3?'Partly cloudy':c<=48?'Fog':c<=57?'Drizzle':c<=67?'Rain':c<=77?'Snow':c<=82?'Rain showers':c<=86?'Snow showers':'Thunderstorm';
+async function srcWeather(q){const m=q.match(/weather(?:\s+(?:like|forecast))?\s+(?:in|for|at)\s+([a-z .'-]+)|(?:in|for|at)\s+([a-z .'-]+?)\s+(?:weather|forecast)|^([a-z .'-]+?)\s+(?:weather|forecast)/i);let place=m&&(m[1]||m[2]||m[3]);place=place&&place.replace(/\b(today|tomorrow|now|right now|this week|the)\b/ig,'').replace(/[?.!]+$/,'').trim();if(!place)return{t:'WEATHER',h:'<p>Which place? Try “weather in Sydney”.</p>',pri:6};
+const g=await tj('https://geocoding-api.open-meteo.com/v1/search?count=1&name='+encodeURIComponent(place));const loc=g.results&&g.results[0];if(!loc)return{t:'WEATHER',h:'<p class="err">I could not find a place called “'+esc(place)+'”.</p>',pri:6};
+const w=await tj('https://api.open-meteo.com/v1/forecast?latitude='+loc.latitude+'&longitude='+loc.longitude+'&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m&daily=temperature_2m_max,temperature_2m_min,weather_code&timezone=auto&forecast_days=4');const c=w.current,d=w.daily;
+const days=d.time.map((t,i)=>'<li>'+esc(new Date(t+'T12:00').toLocaleDateString(undefined,{weekday:'short',day:'numeric'}))+' · '+esc(WMO(d.weather_code[i]))+' · '+Math.round(d.temperature_2m_min[i])+'° to '+Math.round(d.temperature_2m_max[i])+'°</li>').join('');
+return{t:'WEATHER · '+esc((loc.name+(loc.country?', '+loc.country:'')).toUpperCase()),h:'<div class="big">'+Math.round(c.temperature_2m)+'°C</div><div class="ans">'+esc(WMO(c.weather_code))+' · feels like '+Math.round(c.apparent_temperature)+'° · wind '+Math.round(c.wind_speed_10m)+' km/h</div><ul class="src" style="margin-top:8px">'+days+'</ul><div class="note">Data from Open-Meteo.</div>',pri:6}}
+async function srcTech(q){const sq=cleanQuery(q);const d=await tj('https://api.stackexchange.com/2.3/search/advanced?order=desc&sort=relevance&pagesize=5&site=stackoverflow&q='+encodeURIComponent(sq));const it=(d.items||[]).slice(0,5);if(!it.length)return null;
+return{t:'STACK OVERFLOW · RELATED QUESTIONS',h:'<ul class="src">'+it.map(x=>'<li><a href="'+esc(x.link)+'" target="_blank" rel="noopener">'+esc(strip(x.title))+'</a> <span class="note">'+(x.is_answered?'✔ answered · ':'')+x.score+' votes</span></li>').join('')+'</ul>',pri:5}}
+async function srcBooks(q){const sq=cleanQuery(q).replace(/\b(books?|novels?|by|author|wrote|written)\b/ig,' ').trim()||q;const d=await tj('https://openlibrary.org/search.json?limit=5&fields=title,author_name,first_publish_year,key&q='+encodeURIComponent(sq));const it=(d.docs||[]).slice(0,5);if(!it.length)return null;
+return{t:'OPEN LIBRARY · BOOKS',h:'<ul class="src">'+it.map(x=>'<li><a href="https://openlibrary.org'+esc(x.key)+'" target="_blank" rel="noopener">'+esc(x.title)+'</a> <span class="note">'+esc((x.author_name||[]).slice(0,2).join(', '))+(x.first_publish_year?' · '+x.first_publish_year:'')+'</span></li>').join('')+'</ul>',pri:4}}
+async function srcCountry(q){const m=q.match(/\b(?:of|in)\s+(?:the\s+)?([a-z .'-]+?)[?.!]*$/i);if(!m)return null;const d=await tj('https://restcountries.com/v3.1/name/'+encodeURIComponent(m[1].trim())+'?fields=name,capital,population,currencies,languages,region,flags');const c=Array.isArray(d)&&d[0];if(!c)return null;
+const cur=Object.values(c.currencies||{}).map(x=>x.name).join(', '),lang=Object.values(c.languages||{}).join(', ');
+return{t:'COUNTRY · '+esc(c.name.common.toUpperCase()),h:'<div class="ans"><p><b>Capital:</b> '+esc((c.capital||[]).join(', '))+'<br><b>Population:</b> '+Number(c.population).toLocaleString()+'<br><b>Region:</b> '+esc(c.region)+'<br><b>Currency:</b> '+esc(cur)+'<br><b>Languages:</b> '+esc(lang)+'</p></div><div class="note">Data from REST Countries.</div>',pri:6}}
+async function srcGit(q){const sq=cleanQuery(q).replace(/\b(github|on github|repos?|repositor(?:y|ies)|open[ -]source|libraries|library|framework|package|for|a|an|the|best|top|find|me|show|some)\b/ig,' ').replace(/\s+/g,' ').trim()||q;const d=await tj('https://api.github.com/search/repositories?sort=stars&order=desc&per_page=5&q='+encodeURIComponent(sq));const it=(d.items||[]).slice(0,5);if(!it.length)return null;
+return{t:'GITHUB · TOP REPOSITORIES',h:'<ul class="src">'+it.map(x=>'<li><a href="'+esc(x.html_url)+'" target="_blank" rel="noopener">'+esc(x.full_name)+'</a> <span class="note">★ '+Number(x.stargazers_count).toLocaleString()+(x.language?' · '+esc(x.language):'')+'</span>'+(x.description?'<div class="note" style="margin:2px 0 6px">'+esc(x.description).slice(0,160)+'</div>':'')+'</li>').join('')+'</ul>',pri:x0(it)}}
+const x0=()=>5;
+async function srcHN(q,type,kw){const k=kw.filter(w=>!NEWSW.has(w)).join(' ');if(!k)return null;const d=await tj('https://hn.algolia.com/api/v1/search?tags=story&hitsPerPage=4&query='+encodeURIComponent(k));const it=(d.hits||[]).filter(x=>x.title);if(!it.length)return null;
+return{t:'HACKER NEWS · TECH DISCUSSION',h:'<ul class="src">'+it.map(x=>'<li><a href="'+esc(x.url||('https://news.ycombinator.com/item?id='+x.objectID))+'" target="_blank" rel="noopener">'+esc(x.title)+'</a> <span class="note">'+x.points+' points</span></li>').join('')+'</ul>',pri:2}}
+async function ask(raw){const q=raw.trim();if(!q)return;qi.value=q;btn.disabled=true;save(q);rep.ok=[];rep.bad=[];
+show(card('SEARCHING','<span class="spin"></span>Checking sources…'));
+try{
+const c=calc(q);if(c){show(card('CALCULATOR','<div class="big">'+esc(c.val)+'</div><div class="note">'+esc(c.expr)+' =</div>'));return}
+const dm=q.match(/^(?:define|definition of|meaning of|what does (\w+) mean|what is the meaning of)\s*(\w+)?/i);
+if(dm){const w=(dm[1]||dm[2]||'').toLowerCase();if(w){const d=await dict(w);if(d){show(d);return}}}
+const type=qType(q),kw=keywords(q),isNews=INT.news.test(q),isW=INT.weather.test(q),isT=INT.tech.test(q),isB=INT.books.test(q),isC=INT.country.test(q),isG=INT.gh.test(q);
+const jobs=[];const add=(name,p)=>jobs.push(p.then(r=>{if(r){rep.ok.push(name);return r}rep.bad.push(name+' (nothing found)');return null}).catch(()=>{rep.bad.push(name);return null}));
+if(isW)add('Open-Meteo weather',srcWeather(q));
+if(isC)add('REST Countries',srcCountry(q));
+if(isT){add('Stack Overflow',srcTech(q));add('Hacker News',srcHN(q,type,kw))}
+if(isB)add('Open Library',srcBooks(q));
+if(isG||isT)add('GitHub',srcGit(q));
+const onlyLive=((isW||isC)&&!isNews)||(/\bgithub\b/i.test(q)&&!isNews);
+if(!onlyLive)add('Wikipedia',srcWiki(q,type,kw));
+if(isNews){const p=srcNews(q,type,kw,true);jobs.push(p.then(r=>r).catch(()=>null))}
+const res=(await Promise.all(jobs)).filter(Boolean);
+if(!res.length){show(card('NO RESULTS','<p class="err">I could not find anything for that. Try different words or a simpler question.</p>'));return}
+if(isNews)res.forEach(r=>{if(r.t.indexOf('NEWS')===0)r.pri=8});
+res.sort((a,b)=>b.pri-a.pri);
+const okN=[...new Set(rep.ok)],badN=[...new Set(rep.bad)];
+show(res.map(r=>card(r.t,r.h)).join('')+'<div class="note" style="margin-top:14px">Sources that answered: '+esc(okN.join(', ')||'none')+(badN.length?'. Did not answer: '+esc(badN.join(', ')):'')+'. Double-check anything important.</div>');
+}catch(e){show(card('PROBLEM','<p class="err">'+(navigator.onLine===false?'You are offline. Connect to the internet and try again.':'Something went wrong while searching. Check your connection and try again.')+'</p>'))}
+finally{btn.disabled=false;renderHist()}}
+async function dict(w){try{const d=await j('https://api.dictionaryapi.dev/api/v2/entries/en/'+encodeURIComponent(w));if(!Array.isArray(d)||!d[0])return null;const e=d[0];const m=(e.meanings||[]).slice(0,3).map(m=>'<p><b>'+esc(m.partOfSpeech)+'</b> · '+esc(m.definitions[0].definition)+(m.definitions[0].example?'<br><span class="note">“'+esc(m.definitions[0].example)+'”</span>':'')+'</p>').join('');return card('DEFINITION · '+esc(e.word.toUpperCase()),'<div class="ans">'+m+'</div><div class="note">From the Free Dictionary API.</div>')}catch(x){return null}}
+function hist(){try{return JSON.parse(localStorage.getItem('scout_h')||'[]')}catch(e){return[]}}
+function save(q){try{const h=hist().filter(x=>x!==q);h.unshift(q);localStorage.setItem('scout_h',JSON.stringify(h.slice(0,8)))}catch(e){}}
+function renderHist(){const h=hist(),el=$('#hist');if(!h.length){el.innerHTML='';return}el.innerHTML='Recent: '+h.map((x,i)=>'<a href="#" data-i="'+i+'" style="color:var(--dim)">'+esc(x)+'</a>').join(' · ')+' &nbsp; <button id="hc">clear</button>';el.querySelectorAll('a').forEach(a=>a.onclick=e=>{e.preventDefault();ask(h[+a.dataset.i])});$('#hc').onclick=()=>{try{localStorage.removeItem('scout_h')}catch(e){}renderHist()}}
+$('#f').onsubmit=e=>{e.preventDefault();ask(qi.value)};
+renderHist();
+window.__scout={ask,cleanQuery,qType,calc,keywords};
+})();
+</script>
+</body>
+</html>

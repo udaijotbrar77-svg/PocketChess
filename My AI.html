@@ -95,6 +95,20 @@ button{cursor:pointer;border:0;background:none}
 .round.attach:hover{background:var(--bg)}
 #send{background:var(--accent);color:#fff}
 #send:disabled{opacity:.4;cursor:default}
+
+.short{display:none}
+@media (max-width:520px){
+  .full{display:none}.short{display:inline}
+  .top{padding:8px 12px;gap:8px}
+  .top h1{font-size:15px;line-height:1.2;min-width:0}
+  .pill{font-size:11px;padding:2px 8px;max-width:30vw}
+  .modes{padding:8px 12px}
+  .modes button{flex:1;padding:7px 8px;font-size:13px}
+  #chat{padding:14px 12px 6px}
+  .composer{padding:6px 12px 10px}
+  .empty{margin-top:3vh}.empty h2{font-size:22px}
+}
+@media (max-height:480px){.empty{margin-top:0}.empty h2{font-size:20px;margin-bottom:2px}.empty p{margin-bottom:10px}.chip{padding:8px 14px}}
 </style>
 </head>
 <body>
@@ -130,8 +144,8 @@ button{cursor:pointer;border:0;background:none}
 
 <div class="modes" id="modes">
   <button data-m="chat" class="on">💬 Chat</button>
-  <button data-m="game">🎮 Code a game</button>
-  <button data-m="image">📷 Image calculator</button>
+  <button data-m="game">🎮 <span class="full">Code a game</span><span class="short">Game</span></button>
+  <button data-m="image">📷 <span class="full">Image calculator</span><span class="short">Image</span></button>
 </div>
 
 <div id="chat"><div class="wrap" id="wrap"></div></div>

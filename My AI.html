@@ -2,72 +2,248 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>My AI</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Claude is better than grok</title>
 <style>
-:root{--bg:#f6f6f8;--card:#fff;--text:#1a1a22;--muted:#6b6b7a;--accent:#5b5bf0;--border:#dcdce4;--user:#e8e8ff}
-@media (prefers-color-scheme:dark){:root{--bg:#121218;--card:#1c1c26;--text:#ececf4;--muted:#9a9ab0;--accent:#7c7cff;--border:#33334a;--user:#2a2a52}}
-*{box-sizing:border-box}
-body{margin:0;font-family:system-ui,sans-serif;background:var(--bg);color:var(--text);height:100vh;display:flex;flex-direction:column}
-header{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:10px 14px;background:var(--card);border-bottom:1px solid var(--border)}
-header h1{font-size:17px;margin:0 8px 0 0}
-input,select,textarea,button{font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:8px 10px}
-button{cursor:pointer}
-button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
-#key{flex:1;min-width:180px}
-#chat{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px}
-.msg{max-width:860px;padding:10px 14px;border-radius:12px;background:var(--card);border:1px solid var(--border);white-space:pre-wrap;word-wrap:break-word}
-.msg.user{background:var(--user);align-self:flex-end}
-.msg img{max-width:240px;border-radius:8px;display:block;margin-bottom:6px}
-.msg pre{overflow-x:auto;background:var(--bg);padding:8px;border-radius:8px}
-iframe{width:100%;height:420px;border:1px solid var(--border);border-radius:8px;background:#fff;margin-top:8px}
-.bar{display:flex;gap:8px;padding:10px 14px;background:var(--card);border-top:1px solid var(--border);align-items:flex-end}
-textarea{flex:1;resize:none;height:44px;max-height:140px}
-#thumb{height:44px;border-radius:6px;display:none}
-.hint{color:var(--muted);font-size:13px}
+:root{
+  --bg:#f7f7fa;--panel:#ffffff;--text:#16161d;--muted:#7a7a8c;--line:#e6e6ee;
+  --accent:#5b5bf0;--accent-soft:#ececff;--user:#5b5bf0;--user-text:#fff;--code:#14141c;--code-text:#e8e8f2;--ok:#1a9e5c;--bad:#d6383a;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#0f0f15;--panel:#181822;--text:#ececf4;--muted:#8d8da3;--line:#2a2a3a;
+  --accent:#8585ff;--accent-soft:#25254a;--user:#5b5bf0;--user-text:#fff;--code:#0a0a10;--code-text:#e8e8f2;--ok:#44c585;--bad:#ff6b6d;
+}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+
+/* top bar */
+.top{display:flex;align-items:center;gap:10px;padding:10px 16px;background:var(--panel);border-bottom:1px solid var(--line)}
+.logo{width:30px;height:30px;border-radius:9px;background:linear-gradient(135deg,var(--accent),#b06bff);display:grid;place-items:center;color:#fff;font-weight:700;font-size:15px}
+.top h1{font-size:17px;margin:0;font-weight:650;flex:1}
+.pill{font-size:12px;padding:3px 10px;border-radius:99px;background:var(--bg);border:1px solid var(--line);color:var(--muted);max-width:42vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pill.ok{color:var(--ok)}.pill.bad{color:var(--bad)}
+.icon{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;font-size:18px}
+.icon:hover{background:var(--bg)}
+
+/* settings */
+#settings{display:none;padding:14px 16px;background:var(--panel);border-bottom:1px solid var(--line)}
+#settings.open{display:block}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;max-width:760px;margin-inline:auto}
+.field{flex:1;min-width:200px;display:flex;flex-direction:column;gap:4px}
+.field label{font-size:12px;color:var(--muted)}
+.field input{padding:9px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);outline:none}
+.field input:focus{border-color:var(--accent)}
+.keywrap{display:flex;gap:6px}.keywrap input{flex:1;min-width:0}
+.btn{padding:9px 14px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-size:14px}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.help{font-size:12px;color:var(--muted);max-width:760px;margin:2px auto 0}
+.help a{color:var(--accent)}
+
+/* modes */
+.modes{display:flex;gap:4px;padding:8px 16px;background:var(--panel);border-bottom:1px solid var(--line);overflow-x:auto}
+.modes button{padding:7px 14px;border-radius:99px;font-size:14px;color:var(--muted);white-space:nowrap}
+.modes button.on{background:var(--accent-soft);color:var(--accent);font-weight:600}
+
+/* chat */
+#chat{flex:1;overflow-y:auto;padding:20px 16px 8px;scroll-behavior:smooth}
+.wrap{max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+.empty{text-align:center;margin-top:7vh}
+.empty h2{font-size:26px;margin:0 0 6px;font-weight:650}
+.empty p{color:var(--muted);margin:0 0 22px}
+.chips{display:flex;flex-direction:column;gap:8px;max-width:420px;margin:0 auto}
+.chip{padding:12px 16px;border-radius:14px;background:var(--panel);border:1px solid var(--line);text-align:left;font-size:15px}
+.chip:hover{border-color:var(--accent)}
+.msg{display:flex;gap:10px}
+.msg.user{justify-content:flex-end}
+.bubble{max-width:100%;word-wrap:break-word;overflow-wrap:anywhere}
+.msg.user .bubble{background:var(--user);color:var(--user-text);padding:10px 14px;border-radius:18px 18px 4px 18px;max-width:85%;white-space:pre-wrap}
+.msg.ai .bubble{flex:1;min-width:0}
+.av{flex:none;width:28px;height:28px;border-radius:8px;background:linear-gradient(135deg,var(--accent),#b06bff);color:#fff;font-size:13px;font-weight:700;display:grid;place-items:center;margin-top:2px}
+.bubble img.pic{max-width:220px;max-height:220px;border-radius:12px;display:block;margin-bottom:8px}
+.bubble h3{font-size:17px;margin:12px 0 4px}.bubble h4{font-size:15px;margin:10px 0 2px}
+.bubble code{background:var(--accent-soft);padding:1px 6px;border-radius:6px;font:0.9em ui-monospace,Menlo,Consolas,monospace}
+.bubble .li{padding-left:18px;position:relative}.bubble .li::before{content:"•";position:absolute;left:4px;color:var(--accent)}
+.code{background:var(--code);border-radius:12px;margin:10px 0;overflow:hidden}
+.code .ch{display:flex;justify-content:space-between;align-items:center;padding:6px 12px;font-size:12px;color:#9a9ab5;border-bottom:1px solid #2a2a3a}
+.code .ch button{color:#c8c8e0;font-size:12px;padding:2px 8px;border-radius:6px}
+.code .ch button:hover{background:#2a2a3a}
+.code pre{margin:0;padding:12px;overflow-x:auto;color:var(--code-text);font:13px/1.5 ui-monospace,Menlo,Consolas,monospace}
+.code pre code{background:none;padding:0;font:inherit}
+.preview{margin-top:10px;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--panel)}
+.preview iframe{display:block;width:100%;height:min(60vh,460px);border:0;background:#fff}
+.preview .pb{display:flex;gap:8px;padding:8px;border-top:1px solid var(--line)}
+.dots{display:inline-flex;gap:4px;padding:8px 0}
+.dots i{width:7px;height:7px;border-radius:50%;background:var(--muted);animation:b 1.1s infinite}
+.dots i:nth-child(2){animation-delay:.15s}.dots i:nth-child(3){animation-delay:.3s}
+@keyframes b{0%,60%,100%{opacity:.3;transform:none}30%{opacity:1;transform:translateY(-3px)}}
+.err{color:var(--bad)}
+.gap{height:8px}
+
+/* composer */
+.composer{padding:8px 16px 14px;background:linear-gradient(to top,var(--bg) 70%,transparent)}
+.box{max-width:760px;margin:0 auto;background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:8px 8px 8px 12px;display:flex;align-items:flex-end;gap:6px;box-shadow:0 2px 12px rgba(0,0,0,.05)}
+.box:focus-within{border-color:var(--accent)}
+.box textarea{flex:1;border:0;outline:0;background:none;resize:none;max-height:160px;padding:8px 4px;line-height:1.4}
+#thumbwrap{display:none;position:relative;align-self:center}
+#thumb{height:40px;width:40px;object-fit:cover;border-radius:8px;display:block}
+#thumbx{position:absolute;top:-6px;right:-6px;width:18px;height:18px;border-radius:50%;background:var(--text);color:var(--bg);font-size:11px;line-height:18px}
+.round{flex:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-size:17px}
+.round.attach:hover{background:var(--bg)}
+#send{background:var(--accent);color:#fff}
+#send:disabled{opacity:.4;cursor:default}
 </style>
 </head>
 <body>
-<header>
-  <h1>My AI</h1>
-  <input id="key" type="password" placeholder="Paste any Google AI Studio / Gemini API key (AIza… or AQ.…)">
-  <input id="model" list="models" value="gemini-3.5-flash-lite" placeholder="model name" style="width:200px">
-  <datalist id="models"></datalist>
-  <button id="check" title="Test key and load your models">Test key</button>
-  <span id="ks" class="hint"></span>
-  <select id="mode">
-    <option value="chat">Chat</option>
-    <option value="game">Code a game</option>
-    <option value="image">Calculate from image</option>
-  </select>
-  <button id="clear">Clear</button>
-</header>
-<div id="chat"><div class="msg">Paste your key above (it stays in this browser only), pick a mode and ask away.
-<span class="hint">
-Chat: general questions. Code a game: describe a game and it runs in a preview. Calculate from image: attach a photo of a maths problem, receipt, etc.</span></div></div>
-<div class="bar">
-  <img id="thumb" alt="">
-  <button id="attach" title="Attach image">📎</button>
-  <input id="file" type="file" accept="image/*" hidden>
-  <textarea id="input" placeholder="Type a message… (Enter to send, Shift+Enter for new line)"></textarea>
-  <button id="send" class="primary">Send</button>
+
+<div class="top">
+  <div class="logo">AI</div>
+  <h1>Claude is better than grok</h1>
+  <span id="ks" class="pill">no key</span>
+  <button class="icon" id="gear" title="Settings" aria-label="Settings">⚙️</button>
+</div>
+
+<div id="settings">
+  <div class="row">
+    <div class="field">
+      <label for="key">Google AI Studio API key (AIza… or AQ.…)</label>
+      <div class="keywrap">
+        <input id="key" type="password" placeholder="Paste your key" autocomplete="off" spellcheck="false">
+        <button class="btn" id="eye" type="button">Show</button>
+      </div>
+    </div>
+    <div class="field">
+      <label for="model">Model</label>
+      <input id="model" list="models" value="gemini-3.5-flash-lite" spellcheck="false">
+      <datalist id="models"></datalist>
+    </div>
+  </div>
+  <div class="row">
+    <button class="btn primary" id="check">Test key</button>
+    <button class="btn" id="clear">Clear chat</button>
+  </div>
+  <div class="help">Your key stays in this browser only. Get a free one at <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>.</div>
+</div>
+
+<div class="modes" id="modes">
+  <button data-m="chat" class="on">💬 Chat</button>
+  <button data-m="game">🎮 Code a game</button>
+  <button data-m="image">📷 Image calculator</button>
+</div>
+
+<div id="chat"><div class="wrap" id="wrap"></div></div>
+
+<div class="composer">
+  <div class="box">
+    <button class="round attach" id="attach" title="Attach image" aria-label="Attach image">📎</button>
+    <div id="thumbwrap"><img id="thumb" alt=""><button id="thumbx" aria-label="Remove image">✕</button></div>
+    <input id="file" type="file" accept="image/*" hidden>
+    <textarea id="input" rows="1" placeholder="Type a message…"></textarea>
+    <button class="round" id="send" aria-label="Send">➤</button>
+  </div>
 </div>
 
 <script>
 const $ = id => document.getElementById(id);
 const SYSTEM = {
-  chat: "You are a helpful, concise assistant.",
-  game: "You are an expert game developer. Reply with ONE complete, self-contained HTML file (inline CSS and JS, no external libraries or assets) inside a single ```html code block, then at most two sentences on how to play. The game must be fun, polished, work with keyboard and touch, and be bug-free.",
-  image: "You read images carefully. Transcribe the relevant numbers or problem from the image, then solve or calculate step by step and give a clear final answer. State any assumptions."
+  chat: "You are a helpful, friendly assistant. Be clear and concise.",
+  game: "You are an expert game developer. Reply with ONE complete, self-contained HTML file (inline CSS and JS, no external libraries or assets) inside a single ```html code block, then at most two sentences on how to play. The game must be fun, polished, responsive, work with keyboard AND touch, and be bug-free.",
+  image: "You read images carefully. Transcribe the relevant numbers or problem from the image, then solve or calculate step by step and give a clear final answer in bold. State any assumptions."
 };
-let history = [];      // Gemini 'contents'
-let pendingImage = null;
+const EMPTY = {
+  chat:  ['💬 What can I do for you?', 'Ask me anything.', ['Explain how black holes work, simply', 'Give me 5 fun project ideas', 'Help me plan a study timetable']],
+  game:  ['🎮 Let’s make a game', 'Describe it and it will run right here.', ['A neon snake game', 'Flappy-bird style game with scores', 'Two-player pong with a score limit']],
+  image: ['📷 Image calculator', 'Attach a photo with 📎, then tell me what to work out.', ['Solve the maths problem in this photo', 'Add up everything on this receipt', 'Explain this diagram']]
+};
+let mode = 'chat', history = [], pendingImage = null, busy = false;
 
-const cleanKey = k => (k||'').trim().replace(/^["'`]|["'`]$/g,'').replace(/^Bearer\s+/i,'').replace(/^(x-goog-api-key|key)\s*[:=]\s*/i,'').trim();
+/* ---------- helpers ---------- */
+const esc = s => s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+function md(text) {
+  const blocks = [];
+  text = text.replace(/```([\w+-]*)\n?([\s\S]*?)```/g, (m, l, c) => { blocks.push({ l, c }); return '\u0000' + (blocks.length - 1) + '\u0000'; });
+  let h = esc(text)
+    .replace(/`([^`\n]+)`/g, '<code>$1</code>')
+    .replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>')
+    .replace(/^### (.*)$/gm, '<h4>$1</h4>').replace(/^#{1,2} (.*)$/gm, '<h3>$1</h3>')
+    .replace(/^\s*[-*] (.*)$/gm, '<div class="li">$1</div>')
+    .replace(/\n*(\u0000\d+\u0000)\n*/g, '$1')
+    .replace(/(<\/(?:h3|h4|div)>)\n+/g, '$1')
+    .replace(/\n{2,}/g, '<div class="gap"></div>').replace(/\n/g, '<br>');
+  return h.replace(/\u0000(\d+)\u0000/g, (m, i) => {
+    const b = blocks[+i];
+    return `<div class="code"><div class="ch"><span>${esc(b.l || 'code')}</span><button data-copy>Copy</button></div><pre><code>${esc(b.c.replace(/\n$/, ''))}</code></pre></div>`;
+  });
+}
+const cleanKey = k => (k || '').trim().replace(/^["'`]|["'`]$/g, '').replace(/^Bearer\s+/i, '').replace(/^(x-goog-api-key|key)\s*[:=]\s*/i, '').trim();
+const scrollDown = () => { const c = $('chat'); c.scrollTop = c.scrollHeight; };
 
-try { $('key').value = localStorage.getItem('gkey') || ''; } catch(e){}
+/* ---------- UI ---------- */
+function showEmpty() {
+  const [t, sub, chips] = EMPTY[mode];
+  $('wrap').innerHTML = `<div class="empty"><h2>${t}</h2><p>${sub}</p><div class="chips">${chips.map(c => `<button class="chip">${esc(c)}</button>`).join('')}</div></div>`;
+}
+function setMode(m) {
+  mode = m;
+  document.querySelectorAll('#modes button').forEach(b => b.classList.toggle('on', b.dataset.m === m));
+  if (!history.length) showEmpty();
+  $('input').placeholder = m === 'game' ? 'Describe the game you want…' : m === 'image' ? 'Attach a photo, then say what to work out…' : 'Type a message…';
+}
+function addMsg(role, html, imgUrl) {
+  const em = $('wrap').querySelector('.empty'); if (em) em.remove();
+  const d = document.createElement('div'); d.className = 'msg ' + role;
+  const pic = imgUrl ? `<img class="pic" src="${imgUrl}" alt="">` : '';
+  d.innerHTML = (role === 'ai' ? '<div class="av">AI</div>' : '') + `<div class="bubble">${pic}${html}</div>`;
+  $('wrap').appendChild(d); scrollDown(); return d.querySelector('.bubble');
+}
+function status(text, cls) { const k = $('ks'); k.textContent = text; k.className = 'pill ' + (cls || ''); k.title = text; }
 
-// Works with every key style: tries header, then ?key=, then Bearer (for AQ. keys)
+$('modes').onclick = e => { const b = e.target.closest('button'); if (b) setMode(b.dataset.m); };
+$('gear').onclick = () => $('settings').classList.toggle('open');
+$('eye').onclick = () => { const k = $('key'); const s = k.type === 'password'; k.type = s ? 'text' : 'password'; $('eye').textContent = s ? 'Hide' : 'Show'; };
+$('clear').onclick = () => { history = []; clearImage(); showEmpty(); };
+$('wrap').onclick = e => {
+  const chip = e.target.closest('.chip'); if (chip) { $('input').value = chip.textContent; $('input').focus(); grow(); if (mode !== 'image') send(); else $('attach').click(); }
+  const cp = e.target.closest('[data-copy]');
+  if (cp) { const t = cp.closest('.code').querySelector('pre').textContent; (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => { cp.textContent = 'Copied'; setTimeout(() => cp.textContent = 'Copy', 1200); }).catch(() => { cp.textContent = 'Select & copy'; }); }
+};
+function grow() { const t = $('input'); t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight, 160) + 'px'; }
+$('input').addEventListener('input', grow);
+$('input').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); } });
+$('send').onclick = send;
+
+/* ---------- image attach (shrinks big photos) ---------- */
+function clearImage() { pendingImage = null; $('thumbwrap').style.display = 'none'; }
+$('thumbx').onclick = clearImage;
+$('attach').onclick = () => $('file').click();
+$('file').onchange = () => {
+  const f = $('file').files[0]; if (!f) return;
+  const r = new FileReader();
+  r.onload = () => {
+    const raw = r.result;
+    const set = (url, mime) => { pendingImage = { mime, data: url.split(',')[1], url }; $('thumb').src = url; $('thumbwrap').style.display = 'block'; $('input').focus(); };
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const sc = Math.min(1, 1600 / Math.max(img.width, img.height));
+        const c = document.createElement('canvas');
+        c.width = Math.round(img.width * sc); c.height = Math.round(img.height * sc);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        set(c.toDataURL('image/jpeg', 0.85), 'image/jpeg');
+      } catch (e) { set(raw, f.type); }
+    };
+    img.onerror = () => set(raw, f.type || 'image/jpeg');
+    img.src = raw;
+    if (mode !== 'image') setMode('image');
+  };
+  r.readAsDataURL(f);
+  $('file').value = '';
+};
+
+/* ---------- Gemini API (any key style) ---------- */
 async function gfetch(path, key, opts = {}) {
   const base = 'https://generativelanguage.googleapis.com/v1beta/' + path;
   const attempts = [
@@ -85,16 +261,13 @@ async function gfetch(path, key, opts = {}) {
   }
   throw last;
 }
-
 async function loadModels() {
   const key = cleanKey($('key').value);
-  if (!key) { $('ks').textContent = ''; return; }
-  $('ks').textContent = 'checking…';
+  if (!key) { status('no key'); return; }
+  status('checking…');
   try {
     const d = await gfetch('models?pageSize=200', key);
-    const names = (d.models || [])
-      .filter(m => (m.supportedGenerationMethods || []).includes('generateContent'))
-      .map(m => m.name.replace('models/', ''));
+    const names = (d.models || []).filter(m => (m.supportedGenerationMethods || []).includes('generateContent')).map(m => m.name.replace('models/', ''));
     $('models').innerHTML = names.map(n => `<option value="${n}">`).join('');
     const ver = n => parseFloat((n.match(/gemini-(\d+(?:\.\d+)?)/) || [0, 0])[1]);
     const good = names.filter(n => /^gemini-/.test(n) && /flash/.test(n) && !/image|tts|live|thinking|exp|audio|robotics|embedding/.test(n));
@@ -102,122 +275,70 @@ async function loadModels() {
     const cur = $('model').value.trim();
     if (!names.includes(cur) || (ver(cur) > 0 && ver(cur) < 3)) { if (good[0] || names[0]) $('model').value = good[0] || names[0]; }
     const kt = key.startsWith('AQ.') ? 'AQ. key' : key.startsWith('AIza') ? 'AIza key' : 'key';
-    $('ks').textContent = '✓ ' + kt + ' works · ' + names.length + ' models';
-  } catch (e) { $('ks').textContent = '✗ ' + e.message; }
+    status('✓ ' + kt + ' works', 'ok');
+  } catch (e) { status('✗ ' + e.message, 'bad'); }
 }
 $('key').addEventListener('change', () => {
   const k = cleanKey($('key').value); $('key').value = k;
-  try { localStorage.setItem('gkey', k); } catch(e){}
+  try { localStorage.setItem('gkey', k); } catch (e) {}
   loadModels();
 });
-$('check').onclick = loadModels;
-if ($('key').value) loadModels();
+$('check').onclick = () => { try { localStorage.setItem('gkey', cleanKey($('key').value)); } catch (e) {} loadModels(); };
 
-$('attach').onclick = () => $('file').click();
-$('file').onchange = () => {
-  const f = $('file').files[0]; if (!f) return;
-  const r = new FileReader();
-  r.onload = () => {
-    const raw = r.result;
-    const set = (url, mime) => {
-      pendingImage = { mime, data: url.split(',')[1], url };
-      $('thumb').src = url; $('thumb').style.display = 'block';
-    };
-    const img = new Image();
-    img.onload = () => {
-      try {
-        const max = 1600, sc = Math.min(1, max / Math.max(img.width, img.height));
-        const c = document.createElement('canvas');
-        c.width = Math.round(img.width * sc); c.height = Math.round(img.height * sc);
-        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-        set(c.toDataURL('image/jpeg', 0.85), 'image/jpeg');
-      } catch (e) { set(raw, f.type); }
-    };
-    img.onerror = () => set(raw, f.type || 'image/jpeg');   // e.g. formats the browser cannot draw
-    img.src = raw;
-  };
-  r.readAsDataURL(f);
-  $('file').value = '';
-};
-$('clear').onclick = () => { history = []; pendingImage = null; $('thumb').style.display='none'; $('chat').innerHTML=''; };
-
-function addMsg(text, cls, imgUrl) {
-  const d = document.createElement('div'); d.className = 'msg ' + (cls||'');
-  if (imgUrl) { const i = document.createElement('img'); i.src = imgUrl; d.appendChild(i); }
-  const t = document.createElement('div'); t.textContent = text; d.appendChild(t);
-  $('chat').appendChild(d); $('chat').scrollTop = $('chat').scrollHeight;
-  return d;
+/* ---------- send ---------- */
+function renderGame(bubble, code, intro) {
+  bubble.innerHTML = md(intro || 'Here’s your game — click it to play:') +
+    `<div class="preview"><iframe sandbox="allow-scripts" title="game"></iframe><div class="pb"><button class="btn" data-dl>⬇ Download game.html</button><button class="btn" data-code>View code</button></div></div>`;
+  bubble.querySelector('iframe').srcdoc = code;
+  bubble.querySelector('[data-dl]').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([code], { type: 'text/html' })); a.download = 'game.html'; a.click(); };
+  bubble.querySelector('[data-code]').onclick = e => { e.target.remove(); bubble.insertAdjacentHTML('beforeend', md('```html\n' + code + '\n```')); scrollDown(); };
 }
-
-function renderGame(el, text) {
-  const m = text.match(/```html\s*([\s\S]*?)```/i);
-  if (!m) return;
-  const code = m[1];
-  const textEl = el.querySelector('div');
-  textEl.textContent = text.replace(m[0], '').trim() || 'Here is your game:';
-  const frame = document.createElement('iframe');
-  frame.setAttribute('sandbox', 'allow-scripts');
-  frame.srcdoc = code;
-  el.appendChild(frame);
-  const dl = document.createElement('button'); dl.textContent = 'Download game.html'; dl.style.marginTop = '8px';
-  dl.onclick = () => {
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([code], {type:'text/html'}));
-    a.download = 'game.html'; a.click();
-  };
-  el.appendChild(dl);
-}
-
 async function send() {
+  if (busy) return;
   const key = cleanKey($('key').value);
   const text = $('input').value.trim();
-  if (!key) return addMsg('Paste your API key first (get one free at aistudio.google.com/apikey).', '');
   if (!text && !pendingImage) return;
+  if (!key) { $('settings').classList.add('open'); $('key').focus(); status('add your key', 'bad'); return; }
 
   const parts = [];
   if (pendingImage) parts.push({ inline_data: { mime_type: pendingImage.mime, data: pendingImage.data } });
   parts.push({ text: text || 'Solve / calculate what is in this image.' });
   history.push({ role: 'user', parts });
-  addMsg(text, 'user', pendingImage && pendingImage.url);
-  $('input').value = ''; pendingImage = null; $('thumb').style.display = 'none';
+  addMsg('user', esc(text), pendingImage && pendingImage.url);
+  $('input').value = ''; grow(); clearImage();
 
-  const mode = $('mode').value;
-  const out = addMsg('Thinking…', '');
-  $('send').disabled = true;
+  const m = mode;
+  const out = addMsg('ai', '<span class="dots"><i></i><i></i><i></i></span>');
+  busy = true; $('send').disabled = true;
+  const call = () => gfetch(`models/${$('model').value.trim()}:generateContent`, key, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ system_instruction: { parts: [{ text: SYSTEM[m] }] }, contents: history })
+  });
   try {
-    const call = () => gfetch(`models/${$('model').value.trim()}:generateContent`, key, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        system_instruction: { parts: [{ text: SYSTEM[mode] }] },
-        contents: history
-      })
-    });
     let data;
     try { data = await call(); }
     catch (e) {
-      // If Google says the model is retired, switch to the model it suggests and retry once
-      const sug = [...(e.message.matchAll(/models\/([\w.\-]+)/g))].map(m => m[1]).filter(n => n !== $('model').value.trim()).pop();
-      if (sug && /no longer available|not found|deprecated|retired/i.test(e.message)) {
-        $('model').value = sug; out.querySelector('div').textContent = 'Switching to ' + sug + '…';
-        data = await call();
-      } else throw e;
+      const sug = [...e.message.matchAll(/models\/([\w.\-]+)/g)].map(x => x[1]).filter(n => n !== $('model').value.trim()).pop();
+      if (sug && /no longer available|not found|deprecated|retired/i.test(e.message)) { $('model').value = sug; data = await call(); }
+      else throw e;
     }
     const reply = (data.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join('');
     if (!reply) throw new Error('Empty reply' + (data.promptFeedback?.blockReason ? ' (blocked: ' + data.promptFeedback.blockReason + ')' : data.candidates?.[0]?.finishReason ? ' (' + data.candidates[0].finishReason + ')' : '') + '. Try rephrasing.');
     history.push({ role: 'model', parts: [{ text: reply }] });
-    out.querySelector('div').textContent = reply;
-    if (mode === 'game') renderGame(out, reply);
+    const g = m === 'game' && reply.match(/```html\s*([\s\S]*?)```/i);
+    if (g) renderGame(out, g[1], reply.replace(g[0], '').trim());
+    else out.innerHTML = md(reply);
   } catch (e) {
     history.pop();
-    out.querySelector('div').textContent = 'Error: ' + e.message;
+    out.innerHTML = `<span class="err">${esc(e.message)}</span>`;
   }
-  $('send').disabled = false;
-  $('chat').scrollTop = $('chat').scrollHeight;
+  busy = false; $('send').disabled = false; scrollDown();
 }
 
-$('send').onclick = send;
-$('input').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } });
+/* ---------- start ---------- */
+try { $('key').value = localStorage.getItem('gkey') || ''; } catch (e) {}
+setMode('chat');
+if ($('key').value) loadModels(); else $('settings').classList.add('open');
 </script>
 </body>
 </html>

@@ -39,12 +39,52 @@ details summary{cursor:pointer;color:var(--acc);margin-top:6px}
 @keyframes s{to{transform:rotate(360deg)}}
 .hist{margin-top:28px;color:var(--dim);font-size:.85rem}
 .hist button{background:none;border:0;color:var(--dim);text-decoration:underline;padding:0}
+
+.tabs{display:flex;gap:6px;margin:0 0 18px;border-bottom:1px solid var(--line)}
+.tab{background:none;border:0;color:var(--dim);padding:10px 14px;font-weight:700;letter-spacing:.08em;font-size:.82rem;border-bottom:2px solid transparent;margin-bottom:-1px}
+.tab.on{color:var(--acc);border-color:var(--acc)}
+section{display:none}section.on{display:block}
+.calc{max-width:360px;margin:0 auto}
+.cd{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;min-height:96px;text-align:right;display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden}
+.cx{font-size:1.15rem;color:var(--dim);word-break:break-all;min-height:1.6em}
+.cr{font-size:2.3rem;font-weight:800;color:var(--ink);word-break:break-all;line-height:1.2}
+.cr.err{font-size:1.1rem;color:var(--bad)}
+.kp{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}
+.kp.sci{grid-template-columns:repeat(5,1fr);margin-bottom:0}
+.k{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:15px 0;font-size:1.15rem;font-weight:600;touch-action:manipulation}
+.k:active{background:#1c2740}.k.op{color:var(--acc)}.k.eq{background:var(--acc);color:#04202a;border:0;font-weight:800}.k.fn{color:var(--gold);font-size:.95rem}.k.cl{color:var(--bad)}
+.k.s{padding:11px 0;font-size:.9rem}
+.chist{margin-top:14px;font-size:.9rem;color:var(--dim)}.chist div{padding:4px 0;border-bottom:1px solid var(--line);cursor:pointer;display:flex;justify-content:space-between;gap:10px}.chist div:hover{color:var(--ink)}
+.chat{display:flex;flex-direction:column;gap:12px}
+.msg{padding:12px 14px;border-radius:14px;max-width:100%;overflow-wrap:anywhere}
+.msg.u{background:#1a2640;align-self:flex-end;max-width:88%;white-space:pre-wrap}
+.msg.a{background:var(--card);border:1px solid var(--line)}
+.msg p{margin:0 0 8px}.msg ul,.msg ol{margin:0 0 8px;padding-left:20px}
+.msg code{background:#0b0f1a;border-radius:5px;padding:1px 5px;font-size:.9em}
+.cb{margin:8px 0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#0a0e18}
+.cbh{display:flex;gap:8px;align-items:center;padding:6px 10px;background:#101828;font-size:.75rem;color:var(--dim)}
+.cbh span{flex:1;letter-spacing:.1em}.cbh button{background:none;border:1px solid var(--line);color:var(--ink);border-radius:8px;padding:4px 10px;font-size:.75rem}.cbh button.run{background:var(--acc);color:#04202a;border:0;font-weight:800}
+.cb pre{margin:0;padding:12px;overflow:auto;max-height:340px;font:12.5px/1.5 ui-monospace,Menlo,Consolas,monospace;white-space:pre}
+.cfg{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:14px;font-size:.9rem;color:var(--dim)}
+.cfg input,.cfg select{background:#0b0f1a;color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:9px 10px;font-size:.9rem;width:100%;margin-top:6px}
+.cfg a{color:var(--acc)}
+.row{display:flex;gap:8px;margin-top:8px}.row>*{flex:1}
+.mini{background:none;border:1px solid var(--line);color:var(--dim);border-radius:10px;padding:8px 12px;font-size:.8rem}
+.cin{display:flex;gap:8px;margin-top:14px;position:sticky;bottom:12px}
+.cin textarea{flex:1;min-width:0;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:12px 14px;font:inherit;resize:none;height:52px;max-height:140px}
+.cin textarea:focus{outline:2px solid var(--acc);border-color:transparent}
+.pv{position:fixed;inset:0;background:rgba(5,8,14,.92);z-index:50;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top,0px) + 10px) 10px 10px}
+.pv .bar{display:flex;gap:8px;justify-content:space-between;align-items:center;padding:6px 4px;color:var(--dim);font-size:.85rem}
+.pv iframe{flex:1;border:1px solid var(--line);border-radius:12px;background:#fff;width:100%}
+.dots::after{content:'';animation:dd 1.2s steps(4) infinite}@keyframes dd{0%{content:''}25%{content:'.'}50%{content:'..'}75%{content:'...'}}
 </style>
 </head>
 <body>
 <main>
 <h1>SCOUT<span>.</span></h1>
 <p class="sub"></p>
+<nav class="tabs"><button class="tab on" data-t="search">SEARCH</button><button class="tab" data-t="code">CODE AI</button><button class="tab" data-t="calc">CALCULATOR</button></nav>
+<section id="tab-search" class="on">
 <form id="f" autocomplete="off">
 <input id="q" type="text" placeholder="Ask anything, e.g. who invented the telephone?" aria-label="Your question" maxlength="200" autofocus>
 <button class="go" id="b" type="submit">ASK</button>
@@ -52,6 +92,20 @@ details summary{cursor:pointer;color:var(--acc);margin-top:6px}
 <div class="chips" id="ex"></div>
 <div id="out" aria-live="polite"></div>
 <div class="hist" id="hist"></div>
+</section>
+<section id="tab-code">
+<div class="cfg" id="cfg"></div>
+<div class="chat" id="chat"></div>
+<div class="cin"><textarea id="ci" placeholder="What do you want? e.g. ping pong game" aria-label="Message"></textarea><button class="go" id="cs">SEND</button></div>
+</section>
+<section id="tab-calc">
+<div class="calc">
+<div class="cd"><div class="cx" id="cex"></div><div class="cr" id="crs">0</div></div>
+<div class="kp sci" id="sci"></div>
+<div class="kp" id="kpd"></div>
+<div class="chist" id="chist"></div>
+</div>
+</section>
 </main>
 <script>
 (()=>{
@@ -123,7 +177,7 @@ if(/^(hi+|hello+|hey+|heya|yo|sup|howdy|g'?day|good (morning|afternoon|evening))
 if(/^(thanks|thank you|thx|ty|cheers)( scout)?$/.test(low)){show(card('YOU ARE WELCOME','<div class="ans"><p>Anytime. Ask me something else whenever you like.</p></div>'));return}
 if(/^(how are you|how r u|whats up|what's up|who are you|what are you|what can you do|help|what do you do)$/.test(low)){show(card('ABOUT SCOUT','<div class="ans"><p>I am a lookup tool, not a chatbot. I search Wikipedia, news sites, GitHub, Stack Overflow, weather and more, then show you the best matches with links.</p><p class="note">I can not hold a conversation, make things, or reason about a problem. I can only find what is already written down.</p></div>'));return}
 const mk=low.match(/^(?:can you |could you |please |pls )*(make|create|build|write|generate|code|design|draw|develop|program)\s+(?:me\s+)?(?:an?\s+|the\s+|some\s+)?(.+)$/);
-if(mk){const topic=mk[2].replace(/\b(html|file|page|program|script|app|game)\b/g,m=>m).trim();const intro=card('I CAN NOT MAKE THINGS','<div class="ans"><p>I am only a search tool, so I can not write code, games or files. I can show you existing projects and tutorials for “'+esc(topic)+'”.</p></div>');let g=null,so=null;try{g=await srcGit(topic)}catch(e){}try{so=await srcTech(topic+' tutorial')}catch(e){}show(intro+(g?card(g.t,g.h):'')+(so?card(so.t,so.h):'')+(g||so?'':card('NO RESULTS','<p class="err">I could not reach GitHub or Stack Overflow just now.</p>')));return}
+if(mk){const topic=mk[2].replace(/\b(html|file|page|program|script|app|game)\b/g,m=>m).trim();const intro=card('I CAN NOT MAKE THINGS','<div class="ans"><p>I am only a search tool, so I can not write code, games or files. I can show you existing projects and tutorials for “'+esc(topic)+'”. To have AI write it for you, open the <b>CODE AI</b> tab.</p></div>');let g=null,so=null;try{g=await srcGit(topic)}catch(e){}try{so=await srcTech(topic+' tutorial')}catch(e){}show(intro+(g?card(g.t,g.h):'')+(so?card(so.t,so.h):'')+(g||so?'':card('NO RESULTS','<p class="err">I could not reach GitHub or Stack Overflow just now.</p>')));return}
 if(words(q).length===1&&q.length<4){show(card('TELL ME MORE','<div class="ans"><p>That is too short for me to search well. Try a full question.</p></div>'));return}
 const type=qType(q),kw=keywords(q),isNews=INT.news.test(q),isW=INT.weather.test(q),isT=INT.tech.test(q),isB=INT.books.test(q),isC=INT.country.test(q),isG=INT.gh.test(q);
 const jobs=[];const add=(name,p)=>jobs.push(p.then(r=>{if(r){rep.ok.push(name);return r}rep.bad.push(name+' (nothing found)');return null}).catch(()=>{rep.bad.push(name);return null}));
@@ -149,7 +203,86 @@ function save(q){try{const h=hist().filter(x=>x!==q);h.unshift(q);localStorage.s
 function renderHist(){const h=hist(),el=$('#hist');if(!h.length){el.innerHTML='';return}el.innerHTML='Recent: '+h.map((x,i)=>'<a href="#" data-i="'+i+'" style="color:var(--dim)">'+esc(x)+'</a>').join(' · ')+' &nbsp; <button id="hc">clear</button>';el.querySelectorAll('a').forEach(a=>a.onclick=e=>{e.preventDefault();ask(h[+a.dataset.i])});$('#hc').onclick=()=>{try{localStorage.removeItem('scout_h')}catch(e){}renderHist()}}
 $('#f').onsubmit=e=>{e.preventDefault();ask(qi.value)};
 renderHist();
-window.__scout={ask,cleanQuery,qType,calc,keywords};
+
+// ---------- tabs ----------
+function tab(t){document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('on',b.dataset.t===t));document.querySelectorAll('section').forEach(x=>x.classList.toggle('on',x.id==='tab-'+t));cur=t;try{localStorage.setItem('scout_tab',t)}catch(e){}if(t==='code')setTimeout(()=>$('#ci').focus(),50)}
+let cur='search';document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>tab(b.dataset.t));
+// ---------- calculator ----------
+let ex='',ans=0,deg=true,cres='0',cerr=false;const CH=[];
+function numFmt(v){if(!isFinite(v))throw new Error('Cannot divide by zero');let t=Number(v.toPrecision(12));let r=String(t);if(/e/.test(r))r=t.toExponential(6).replace(/\.?0+e/,'e');return r}
+function parseCalc(src){const T=[];const re=/\s*(\d+\.?\d*|\.\d+|[a-zA-Zπ]+|[-+*/^%()!,×÷−√])/y;let m,i=0;src=src.replace(/\s+$/,'');while(i<src.length){re.lastIndex=i;m=re.exec(src);if(!m)throw new Error('Check the expression');T.push(m[1]);i=re.lastIndex}
+let p=0;const peek=()=>T[p],eat=()=>T[p++];const FN={sqrt:Math.sqrt,'√':Math.sqrt,cbrt:Math.cbrt,sin:x=>Math.sin(deg?x*Math.PI/180:x),cos:x=>Math.cos(deg?x*Math.PI/180:x),tan:x=>Math.tan(deg?x*Math.PI/180:x),asin:x=>Math.asin(x)*(deg?180/Math.PI:1),acos:x=>Math.acos(x)*(deg?180/Math.PI:1),atan:x=>Math.atan(x)*(deg?180/Math.PI:1),ln:Math.log,log:Math.log10,abs:Math.abs,exp:Math.exp,floor:Math.floor,ceil:Math.ceil,round:Math.round};
+const fact=n=>{if(n<0||n!==Math.floor(n)||n>170)throw new Error('Factorial needs a whole number from 0 to 170');let r=1;for(let k=2;k<=n;k++)r*=k;return r};
+function expr(){let v=term();while(peek()==='+'||peek()==='-'||peek()==='−'){const o=eat();const r=term();v=o==='+'?v+r:v-r}return v}
+function term(){let v=unary();for(;;){const t=peek();if(t==='*'||t==='×'||t==='/'||t==='÷'){eat();const r=unary();if((t==='/'||t==='÷')&&r===0)throw new Error('Cannot divide by zero');v=(t==='*'||t==='×')?v*r:v/r}else if(t!==undefined&&(/^[\d.]/.test(t)||t==='('||/^[a-zA-Zπ√]/.test(t))&&t!=='mod'){v=v*unary()}else break}return v}
+function unary(){if(peek()==='-'||peek()==='−'){eat();return-unary()}if(peek()==='+'){eat();return unary()}return pow()}
+function pow(){let b=post();if(peek()==='^'){eat();const e=unary();return Math.pow(b,e)}return b}
+function post(){let v=prim();while(peek()==='%'||peek()==='!'){v=eat()==='%'?v/100:fact(v)}return v}
+function prim(){const t=eat();if(t===undefined)throw new Error('The expression is unfinished');if(/^[\d.]/.test(t)){const n=parseFloat(t);if(isNaN(n))throw new Error('Bad number');return n}
+if(t==='('){const v=expr();if(peek()!==')')throw new Error('Missing a closing bracket');eat();return v}
+const l=t.toLowerCase();if(l==='pi'||l==='π')return Math.PI;if(l==='e')return Math.E;if(l==='ans')return ans;
+if(FN[l]){if(peek()==='('){eat();const a=expr();if(peek()!==')')throw new Error('Missing a closing bracket');eat();const r=FN[l](a);if(isNaN(r))throw new Error('Not a valid input for '+l);return r}return FN[l](unary())}
+throw new Error('I do not know "'+t+'"')}
+const v=expr();if(p<T.length)throw new Error('Check the expression near "'+T[p]+'"');return v}
+function cdraw(){$('#cex').textContent=ex;const r=$('#crs');r.className='cr'+(cerr?' err':'');r.textContent=cres;if(!cerr&&ex){try{const pv=parseCalc(ex.replace(/[+\-*/^×÷−(]+$/,''));if(ex&&!/^[\d.]+$/.test(ex)&&cres==='0'||true){}}catch(e){}}}
+function cpress(k){cerr=false;if(k==='AC'){ex='';cres='0'}else if(k==='⌫'){ex=ex.replace(/(sin|cos|tan|asin|acos|atan|sqrt|cbrt|ln|log|abs|exp|Ans)\($|Ans$|.$/,'')}else if(k==='='){if(!ex)return;try{const r=parseCalc(ex);cres=numFmt(r);CH.unshift([ex,cres]);CH.length=Math.min(CH.length,10);ans=r;ex=''}catch(e){cerr=true;cres=e.message}}
+else if(k==='DEG'||k==='RAD'){deg=!deg;buildSci()}
+else if(k==='x²')ex+='^2';else if(k==='xʸ')ex+='^';else if(k==='1/x')ex='1/('+(ex||'Ans')+')';
+else if(k==='±'){ex=ex?(ex.startsWith('-(')&&ex.endsWith(')')?ex.slice(2,-1):'-('+ex+')'):'-('}
+else{const fnk=['sin','cos','tan','asin','acos','atan','sqrt','cbrt','ln','log','abs','exp'];if(fnk.includes(k))ex+=k+'(';else{if(cres!=='0'&&!ex&&/^[+\-*/^×÷−%]$/.test(k))ex='Ans';ex+=k}}
+cdraw();chist()}
+function chist(){const h=$('#chist');h.innerHTML=CH.map((x,i)=>'<div data-i="'+i+'"><span>'+esc(x[0])+'</span><b>'+esc(x[1])+'</b></div>').join('');h.querySelectorAll('div').forEach(d=>d.onclick=()=>{ex=CH[+d.dataset.i][1];cdraw()})}
+function buildSci(){const S=['sin','cos','tan','√'.replace('√','sqrt'),'ln','asin','acos','atan','x²','log','π','e','xʸ','!','1/x',deg?'DEG':'RAD','abs','cbrt','exp','Ans'];$('#sci').innerHTML=S.map(k=>'<button class="k s fn" data-k="'+k+'">'+(k==='sqrt'?'√':k)+'</button>').join('');$('#sci').querySelectorAll('button').forEach(b=>b.onclick=()=>cpress(b.dataset.k))}
+function buildKp(){const K=[['AC','cl'],['⌫','cl'],['%','op'],['÷','op'],'7','8','9',['×','op'],'4','5','6',['−','op'],'1','2','3',['+','op'],['(','op'],'0','.',[')','op'],['±','op'],['=','eq']];$('#kpd').innerHTML=K.map(k=>{const t=Array.isArray(k)?k[0]:k,c=Array.isArray(k)?k[1]:'';return'<button class="k '+c+'" data-k="'+t+'"'+(t==='='?' style="grid-column:span 3"':'')+'>'+t+'</button>'}).join('');$('#kpd').querySelectorAll('button').forEach(b=>b.onclick=()=>cpress(b.dataset.k))}
+document.addEventListener('keydown',e=>{if(cur!=='calc'||e.ctrlKey||e.metaKey||e.altKey)return;const k=e.key;if(/^[0-9.()+\-*/^%!]$/.test(k)){cpress(k==='*'?'×':k==='/'?'÷':k==='-'?'−':k);e.preventDefault()}else if(k==='Enter'||k==='='){cpress('=');e.preventDefault()}else if(k==='Backspace'){cpress('⌫');e.preventDefault()}else if(k==='Escape'||k==='Delete'){cpress('AC');e.preventDefault()}else if(/^[a-z]$/i.test(k)&&k.length===1){ex+=k;cdraw();e.preventDefault()}});
+buildSci();buildKp();cdraw();
+// ---------- CODE AI ----------
+const MODELS=[['claude-sonnet-5-5','Sonnet 5.5 · best for coding'],['claude-haiku-5-5','Haiku 5.5 · faster and cheaper'],['claude-opus-5-5','Opus 5.5 · most capable, costs the most']];
+const SYS='You are Scout Code, a friendly, accurate coding assistant. When the user asks for a web page, app or game, reply with ONE complete, self-contained HTML file in a single ```html code block (inline CSS and JavaScript, no external libraries or images), make it work on both keyboard and touch where sensible, and then add 2 to 4 short lines saying how to use it. For other languages give runnable code in a fenced block with the language name. Keep explanations short and plain. If asked something that is not about code, answer briefly and kindly.';
+let KEY='',MODEL=MODELS[0][0],HIS=[],busy=false;try{KEY=localStorage.getItem('scout_key')||'';MODEL=localStorage.getItem('scout_model')||MODEL}catch(e){}
+function cfgDraw(){const c=$('#cfg');if(KEY){c.innerHTML='<div>🔑 API key saved on this device. <button class="mini" id="kf">forget key</button> <button class="mini" id="kc2">clear chat</button></div><label style="display:block;margin-top:8px">Model<select id="ms">'+MODELS.map(m=>'<option value="'+m[0]+'"'+(m[0]===MODEL?' selected':'')+'>'+m[1]+'</option>').join('')+'</select></label>';$('#kf').onclick=()=>{KEY='';try{localStorage.removeItem('scout_key')}catch(e){}cfgDraw()};$('#kc2').onclick=()=>{HIS=[];$('#chat').innerHTML='';hello()};$('#ms').onchange=function(){MODEL=this.value;try{localStorage.setItem('scout_model',MODEL)}catch(e){}}}else{c.innerHTML='<b style="color:var(--ink)">GitHub code search is on</b><br>Ask for something (e.g. <i>ping pong game</i>) and I will scan GitHub for real projects, pull the code, and let you run it. No key needed.<details style="margin-top:8px"><summary style="cursor:pointer">Optional: have an AI write fresh code instead</summary><div style="margin-top:8px">That needs your own API key from <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">console.anthropic.com</a> (you need an account with credit; each message costs a small amount). The key is stored only on this device and is sent only to Anthropic.</div><input id="ky" type="password" placeholder="Paste your API key (starts with sk-ant-)" autocomplete="off"><div class="row"><button class="go" id="ks" style="padding:10px">SAVE KEY</button></div><div id="ke" class="err" style="margin-top:6px"></div></details>';$('#ks').onclick=()=>{const v=$('#ky').value.trim();if(!/^sk-ant-/.test(v)){$('#ke').textContent='That does not look like an Anthropic key. It should start with sk-ant-';return}KEY=v;try{localStorage.setItem('scout_key',KEY)}catch(e){}cfgDraw()}}}
+function md(t){const parts=t.split(/```/);return parts.map((p,i)=>{if(i%2===0)return inl(p);const nl=p.indexOf('\n');let lang=nl>=0?p.slice(0,nl).trim():'',code=nl>=0?p.slice(nl+1):p;code=code.replace(/\n$/,'');const isH=/^html?$/i.test(lang)||/^\s*<!doctype html|^\s*<html/i.test(code);return'<div class="cb"><div class="cbh"><span>'+esc((lang||'code').toUpperCase())+'</span><button data-a="copy">COPY</button>'+(isH?'<button data-a="dl">SAVE .html</button><button class="run" data-a="run">▶ RUN</button>':'')+'</div><pre>'+esc(code)+'</pre></div>'}).join('')}
+function inl(t){t=esc(t);const L=t.split('\n');let o='',inUl=false,inOl=false;const close=()=>{if(inUl){o+='</ul>';inUl=false}if(inOl){o+='</ol>';inOl=false}};L.forEach(l=>{const f=x=>x.replace(/`([^`]+)`/g,'<code>$1</code>').replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>');let m;if(m=l.match(/^\s*[-*]\s+(.*)/)){if(!inUl){close();o+='<ul>';inUl=true}o+='<li>'+f(m[1])+'</li>'}else if(m=l.match(/^\s*\d+[.)]\s+(.*)/)){if(!inOl){close();o+='<ol>';inOl=true}o+='<li>'+f(m[1])+'</li>'}else{close();if(l.trim())o+='<p>'+f(l.replace(/^#+\s*/,''))+'</p>'}});close();return o}
+function addMsg(role,html){const d=document.createElement('div');d.className='msg '+(role==='u'?'u':'a');d.innerHTML=html;$('#chat').appendChild(d);d.scrollIntoView({block:'end',behavior:'smooth'});return d}
+function hello(){addMsg('a','<p>Hi! Tell me what you want, for example: <b>ping pong game</b>. I scan GitHub for real projects, pull the code, and you can press <b>▶ RUN</b> to try it here or <b>SAVE .html</b> to keep it.</p>')}
+function codeOf(b){return b.closest('.cb').querySelector('pre').textContent}
+$('#chat').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;const a=b.dataset.a,code=codeOf(b);if(a==='copy'){(navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(code):Promise.reject()).then(()=>{b.textContent='COPIED ✓';setTimeout(()=>b.textContent='COPY',1500)}).catch(()=>{const t=document.createElement('textarea');t.value=code;document.body.appendChild(t);t.select();try{document.execCommand('copy');b.textContent='COPIED ✓'}catch(x){}t.remove()})}
+else if(a==='dl'){const bl=new Blob([code],{type:'text/html'}),u=URL.createObjectURL(bl),x=document.createElement('a');x.href=u;x.download='scout-code.html';document.body.appendChild(x);x.click();x.remove();setTimeout(()=>URL.revokeObjectURL(u),2000)}
+else if(a==='run'){const o=document.createElement('div');o.className='pv';o.innerHTML='<div class="bar"><span>Preview · click inside it, then use the keys or touch</span><button class="mini" id="pc">CLOSE ✕</button></div><iframe sandbox="allow-scripts allow-pointer-lock" title="Preview"></iframe>';document.body.appendChild(o);o.querySelector('iframe').srcdoc=code;o.querySelector('#pc').onclick=()=>o.remove()}});
+
+function cbHtml(lang,code){const isH=/^html?$/i.test(lang);return'<div class="cb"><div class="cbh"><span>'+esc(lang.toUpperCase())+'</span><button data-a="copy">COPY</button>'+(isH?'<button data-a="dl">SAVE .html</button><button class="run" data-a="run">▶ RUN</button>':'')+'</div><pre>'+esc(code)+'</pre></div>'}
+async function ghCode(txt){
+ const box=addMsg('a','<span class="dots">Scanning GitHub</span>');
+ const q=txt.toLowerCase().replace(/\b(please|can you|could you|make|create|build|write|code|me|a|an|the|for|in|html|javascript|js|program|app|simple|using|with|that|i|want|need|to)\b/g,' ').replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim()||txt;
+ try{
+  const r=await fetch('https://api.github.com/search/repositories?q='+encodeURIComponent(q+' language:html')+'&sort=stars&order=desc&per_page=8',{headers:{Accept:'application/vnd.github+json'}});
+  if(r.status===403||r.status===429)throw new Error('GitHub says too many searches for now (about 10 a minute). Wait a minute and try again.');
+  if(!r.ok)throw new Error('GitHub search failed ('+r.status+').');
+  const j=await r.json(),repos=(j.items||[]).filter(x=>!x.fork).slice(0,6);
+  if(!repos.length){box.innerHTML='<p>I could not find any GitHub projects for “'+esc(q)+'”. Try fewer or different words, like “snake game” or “todo list”.</p>';return}
+  const got=await Promise.all(repos.map(async x=>{for(const path of['index.html',x.name+'.html']){try{const rr=await fetch('https://raw.githubusercontent.com/'+x.full_name+'/'+x.default_branch+'/'+path);if(!rr.ok)continue;const t=await rr.text();if(t.length>250000||!/<html|<!doctype/i.test(t))continue;return{x,path,t}}catch(e){}}return{x}}));
+  let h='<p>Here is what I found on GitHub for <b>'+esc(q)+'</b>:</p>',n=0;
+  got.forEach(g=>{const x=g.x;h+='<p style="margin-top:12px"><b><a href="'+esc(x.html_url)+'" target="_blank" rel="noopener" style="color:var(--acc)">'+esc(x.full_name)+'</a></b> ⭐ '+x.stargazers_count+'<br><span style="color:var(--dim)">'+esc(x.description||'No description')+'</span></p>';
+   if(g.t){n++;const local=/(?:src|href)=["'](?!https?:|\/\/|#|data:|mailto:)[^"']+\.(?:js|css|png|jpg|jpeg|gif|svg|mp3|wav)/i.test(g.t);h+=(local?'<p style="color:var(--gold);font-size:.85rem">This page loads other files from its repo, so ▶ RUN may look broken here. Open the repo link to get everything.</p>':'')+cbHtml('html',g.t)}
+   else h+='<p style="color:var(--dim);font-size:.85rem">No single-file page found. Open the repo to browse its code.</p>'});
+  if(!n)h+='<p>None of these were a single HTML file I could pull directly. Open the repo links to see their code.</p>';
+  box.innerHTML=h;box.scrollIntoView({block:'end'});
+ }catch(e){box.innerHTML='<p class="err">'+esc(/Failed to fetch|NetworkError|Load failed/i.test(e.message)?'Could not reach GitHub. Check your internet connection.':e.message)+'</p>'}
+}
+async function send(){const ci=$('#ci'),txt=ci.value.trim();if(!txt||busy)return;if(!KEY){ci.value='';ci.style.height='52px';addMsg('u',esc(txt));busy=true;$('#cs').disabled=true;try{await ghCode(txt)}finally{busy=false;$('#cs').disabled=false}return}
+ci.value='';ci.style.height='52px';addMsg('u',esc(txt));HIS.push({role:'user',content:txt});busy=true;$('#cs').disabled=true;const box=addMsg('a','<span class="dots">Thinking</span>');let full='';
+try{const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':KEY,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:MODEL,max_tokens:8000,stream:true,system:SYS,messages:HIS.slice(-16)})});
+if(!r.ok){let m='';try{const j=await r.json();m=j.error&&j.error.message||''}catch(e){}throw new Error(r.status===401?'Your API key was rejected. Check it, or save a new one.':r.status===429?'Too many requests right now. Wait a moment and try again.':r.status===402||/credit|billing/i.test(m)?'Your account is out of credit. Add credit at console.anthropic.com.':(m||'The AI service returned an error ('+r.status+').'))}
+const rd=r.body.getReader(),dec=new TextDecoder();let buf='',raf=0;const paint=()=>{raf=0;box.innerHTML=md(full);box.scrollIntoView({block:'end'})};
+for(;;){const{done,value}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});let k;while((k=buf.indexOf('\n'))>=0){const line=buf.slice(0,k).trim();buf=buf.slice(k+1);if(!line.startsWith('data:'))continue;const d=line.slice(5).trim();if(!d||d==='[DONE]')continue;try{const ev=JSON.parse(d);if(ev.type==='content_block_delta'&&ev.delta&&ev.delta.text){full+=ev.delta.text;if(!raf)raf=requestAnimationFrame(paint)}else if(ev.type==='error'){throw new Error(ev.error&&ev.error.message||'The AI service had a problem.')}}catch(x){if(x.message&&!/JSON/.test(x.message))throw x}}}
+paint();if(!full)box.innerHTML='<p class="err">No answer came back. Try again.</p>';HIS.push({role:'assistant',content:full||'(no answer)'})}
+catch(e){HIS.pop();box.innerHTML='<p class="err">'+esc(/Failed to fetch|NetworkError|Load failed/i.test(e.message)?'Could not reach the AI service. Check your internet connection (and that you opened this page from a normal web link).':e.message)+'</p>'}
+finally{busy=false;$('#cs').disabled=false}}
+$('#cs').onclick=send;$('#ci').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send()}});$('#ci').addEventListener('input',function(){this.style.height='52px';this.style.height=Math.min(140,this.scrollHeight)+'px'});
+cfgDraw();hello();
+try{const st=localStorage.getItem('scout_tab');if(st&&['search','code','calc'].includes(st))tab(st)}catch(e){}
+window.__tab=tab;
+window.__scout={ask,cleanQuery,qType,calc,keywords,parseCalc};
 })();
 </script>
 </body>

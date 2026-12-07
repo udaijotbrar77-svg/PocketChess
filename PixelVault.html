@@ -67,9 +67,25 @@
   select{padding:9px 14px;border-radius:12px;border:1px solid var(--glass-b);background:#171a21;color:var(--text);font:inherit;font-size:.92rem}
 
   /* Grid + cards */
-  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;padding-bottom:30px}
-  @media (max-width:980px){.grid{grid-template-columns:repeat(2,1fr)}}
-  @media (max-width:620px){.grid{grid-template-columns:1fr}.nav{gap:10px}.logo span{display:none}}
+  .carousel{position:relative}
+  .grid{display:flex;gap:22px;padding:10px 4px 30px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-behavior:smooth;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .grid::-webkit-scrollbar{display:none}
+  .grid{transition:opacity .18s}
+  .grid.fade{opacity:0}
+  .grid>.card{flex:0 0 calc((100% - 88px)/5);scroll-snap-align:start}
+  .grid .actions{flex-wrap:wrap}
+  .grid .btn{padding:8px 12px}
+  @media (max-width:1180px){.grid>.card{flex-basis:calc((100% - 66px)/4)}}
+  @media (max-width:900px){.grid>.card{flex-basis:calc((100% - 44px)/3)}}
+  @media (max-width:700px){.grid>.card{flex-basis:calc((100% - 22px)/2)}}
+  @media (max-width:480px){.grid>.card{flex-basis:100%}}
+  @media (max-width:620px){.nav{gap:10px}.logo span{display:none}}
+  .arrow{position:absolute;top:34%;z-index:6;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font-size:1.6rem;line-height:1;
+    border:1px solid var(--glass-b);background:rgba(15,17,21,.82);color:var(--text);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+    box-shadow:0 6px 24px rgba(0,0,0,.5);transition:all .15s}
+  .arrow:hover{border-color:rgba(168,85,247,.7);box-shadow:0 6px 24px rgba(0,0,0,.5),0 0 22px rgba(168,85,247,.35)}
+  .arrow.prev{left:-14px}.arrow.next{right:-14px}
+  @media (max-width:700px){.arrow.prev{left:4px}.arrow.next{right:4px}}
   .card{display:flex;flex-direction:column;border-radius:var(--r);overflow:hidden;position:relative;
     background:var(--glass);border:1px solid var(--glass-b);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
     transition:transform .18s,border-color .18s,box-shadow .18s}
@@ -203,11 +219,18 @@
         <option value="newest">Newest</option>
         <option value="featured">Featured</option>
         <option value="az">A–Z</option>
+        <option value="shuffle">Shuffled</option>
       </select>
+      <button type="button" class="btn" id="shuffle">🔀 Shuffle</button>
+      <button type="button" class="btn" id="auto" aria-pressed="true">▶ Auto-scroll: On</button>
     </label>
   </section>
 
-  <section class="grid" id="grid" aria-live="polite"></section>
+  <div class="carousel">
+    <button type="button" class="arrow prev" id="prev" aria-label="Previous games">‹</button>
+    <section class="grid" id="grid" aria-live="polite"></section>
+    <button type="button" class="arrow next" id="next" aria-label="Next games">›</button>
+  </div>
   <div class="empty" id="empty">No projects match your search.</div>
 </main>
 
@@ -349,7 +372,11 @@ const PROJECTS = [
   { id:"simon-says", title:"Simon Says", category:"game", featured:false, added:"2026-12-07", icon:"🎵", hue:340,
     url:BASE+"simon-says.html", embed:true, tags:["HTML5","JavaScript"],
     desc:"Watch the pattern of lights, then repeat it. It gets longer every round.",
-    how:"Watch the flashes, then tap the same pads in the same order." }
+    how:"Watch the flashes, then tap the same pads in the same order." },
+  { id:"reaction-test", title:"Reaction Test", category:"game", featured:false, added:"2026-12-07", icon:"⚡", hue:60,
+    url:BASE+"reaction-test.html", embed:true, tags:["HTML5","JavaScript","Multiplayer"],
+    desc:"Wait for green, then tap fast. Test yourself, race the computer, or play a friend on the same device or online.",
+    how:"Tap the box the moment it turns green; tapping early loses the round. Pick a mode on the home screen. Same device: Player 1 uses A, Player 2 uses L. Online: one player taps Create room and shares the 4-letter code, the other types it in and taps Join." }
 ];
 
 /* ===================== Code below: no need to edit ===================== */
@@ -384,7 +411,7 @@ function checkAdmin(u){
 }
 const all = () => [...PROJECTS, ...custom.map(p => ({...p, custom:true}))];
 
-let state = { cat:"all", q:"", sort:"newest" };
+let state = { cat:"all", q:"", sort:"newest", rank:{}, auto:!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches), pauseUntil:0, hover:false };
 let admin = false;
 
 /* ---------- Brand, socials ---------- */
@@ -405,6 +432,7 @@ function visible(){
     (!q || [p.title, p.desc, p.category, (p.tags||[]).join(" ")].join(" ").toLowerCase().includes(q)));
   if (state.sort === "az") list.sort((a,b) => a.title.localeCompare(b.title));
   else if (state.sort === "featured") list.sort((a,b) => (b.featured|0) - (a.featured|0) || (b.added||"").localeCompare(a.added||""));
+  else if (state.sort === "shuffle") list.sort((a,b) => (state.rank[a.id] ?? 0.5) - (state.rank[b.id] ?? 0.5));
   else list.sort((a,b) => (b.added||"").localeCompare(a.added||""));
   return list;
 }
@@ -434,7 +462,55 @@ function render(){
   const a = all(), n = c => a.filter(p => p.category === c).length;
   const parts = [["Game", n("game")], ["Website", n("website")], ["Tool", n("tool")]].filter(([,v]) => v);
   $("#counts").innerHTML = parts.map(([k,v]) => `<span class="count"><b>${v}</b> ${k}${v===1?"":"s"}</span>`).join("");
+  fitArrows();
 }
+
+/* ---------- Carousel arrows + shuffle ---------- */
+function fitArrows(){
+  const g = $("#grid"), more = g.scrollWidth > g.clientWidth + 4;
+  $("#prev").style.display = $("#next").style.display = more ? "" : "none";
+}
+function scrollGridTo(left){
+  const g = $("#grid");
+  if (g.scrollTo) g.scrollTo({ left, behavior:"smooth" }); else g.scrollLeft = left;
+}
+function stepCarousel(dir){
+  const g = $("#grid"), c = g.querySelector(".card"); if (!c) return;
+  const step = c.offsetWidth + 22, max = g.scrollWidth - g.clientWidth;
+  if (dir > 0 && g.scrollLeft >= max - 4) scrollGridTo(0);
+  else if (dir < 0 && g.scrollLeft <= 4) scrollGridTo(max);
+  else scrollGridTo(g.scrollLeft + dir * step);
+}
+$("#prev").addEventListener("click", () => stepCarousel(-1));
+$("#next").addEventListener("click", () => stepCarousel(1));
+function reshuffle(){ state.rank = {}; all().forEach(p => { state.rank[p.id] = Math.random(); }); }
+function setAuto(on){
+  state.auto = on;
+  const b = $("#auto"); b.textContent = on ? "▶ Auto-scroll: On" : "⏸ Auto-scroll: Off"; b.setAttribute("aria-pressed", on);
+}
+$("#shuffle").addEventListener("click", () => {
+  reshuffle(); state.sort = "shuffle"; $("#sort").value = "shuffle"; render(); scrollGridTo(0);
+});
+$("#auto").addEventListener("click", () => { setAuto(!state.auto); state.pauseUntil = 0; });
+const pauseAuto = () => { state.pauseUntil = Date.now() + 8000; };
+["prev","next"].forEach(id => $("#" + id).addEventListener("click", pauseAuto));
+$("#grid").addEventListener("touchstart", pauseAuto, { passive:true });
+$("#grid").addEventListener("wheel", pauseAuto, { passive:true });
+function autoSlide(){
+  const g = $("#grid"), c = g.querySelector(".card"); if (!c) return;
+  const w = c.offsetWidth + 22, per = Math.max(1, Math.round((g.clientWidth + 22) / w)), max = g.scrollWidth - g.clientWidth;
+  if (max <= 4) return;
+  if (g.scrollLeft >= max - 4) scrollGridTo(0);
+  else scrollGridTo(Math.min(max, g.scrollLeft + per * w));
+}
+setAuto(state.auto);
+setInterval(() => {
+  if (!state.auto || document.hidden || Date.now() < state.pauseUntil) return;
+  if (document.querySelector(".overlay.open")) return;
+  if (document.activeElement && ["INPUT","SELECT","TEXTAREA"].includes(document.activeElement.tagName)) return;
+  autoSlide();
+}, 5000);
+window.addEventListener("resize", fitArrows);
 
 /* ---------- Filters ---------- */
 $("#tabs").addEventListener("click", e => {
@@ -444,7 +520,7 @@ $("#tabs").addEventListener("click", e => {
   render();
 });
 $("#q").addEventListener("input", e => { state.q = e.target.value; render(); });
-$("#sort").addEventListener("change", e => { state.sort = e.target.value; render(); });
+$("#sort").addEventListener("change", e => { state.sort = e.target.value; if (state.sort === "shuffle") reshuffle(); render(); });
 
 /* ---------- Grid actions ---------- */
 $("#grid").addEventListener("click", e => {

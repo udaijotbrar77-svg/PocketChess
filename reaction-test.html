@@ -1,0 +1,384 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reaction Test · Pixel Vault</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0F1115;--purple:#a855f7;--cyan:#22d3ee;--glass:rgba(255,255,255,.045);--glass-b:rgba(255,255,255,.09);--text:#eceff6;--muted:#8c94ab}
+*{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--text);font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.5;min-height:100vh;
+ background-image:radial-gradient(700px 420px at 85% -5%,rgba(168,85,247,.22),transparent 65%),radial-gradient(600px 380px at 5% 8%,rgba(34,211,238,.14),transparent 65%);background-repeat:no-repeat;-webkit-tap-highlight-color:transparent}
+h1,h2{font-family:"Space Grotesk",Inter,system-ui,sans-serif}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+main{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:16px}
+.screen{text-align:center;width:100%;max-width:640px;position:relative}
+#home{max-width:460px}
+.mark{font-size:clamp(40px,11vmin,64px);line-height:1.1}
+h1{font-size:clamp(1.6rem,6vmin,2.3rem);letter-spacing:-.02em;margin:6px 0;background:linear-gradient(90deg,var(--purple),var(--cyan));-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{color:var(--muted);margin-bottom:16px}
+.group{margin:12px 0}
+.group>span{display:block;font-size:.85rem;color:var(--muted);margin-bottom:6px}
+.seg{display:inline-flex;gap:6px;flex-wrap:wrap;justify-content:center}
+.pill{padding:8px 16px;border-radius:999px;border:1px solid var(--glass-b);background:var(--glass);color:var(--muted);font-weight:500;transition:all .15s}
+.pill:hover{color:var(--text);border-color:rgba(255,255,255,.2)}
+.pill[aria-pressed=true]{color:#fff;border-color:transparent;background:linear-gradient(90deg,var(--purple),#6d5cf6 55%,var(--cyan));box-shadow:0 4px 20px rgba(168,85,247,.35)}
+.btn{display:inline-flex;align-items:center;justify-content:center;padding:10px 22px;margin:4px;border-radius:12px;font-weight:600;border:1px solid var(--glass-b);background:var(--glass);transition:all .15s}
+.btn:hover{border-color:rgba(255,255,255,.28);background:rgba(255,255,255,.08)}
+.btn.primary{border:none;color:#0F1115;background:linear-gradient(90deg,var(--purple),var(--cyan))}
+.btn.primary:hover{filter:brightness(1.1);box-shadow:0 6px 22px rgba(168,85,247,.45)}
+.join{display:flex;gap:6px;justify-content:center;margin-top:8px}
+.join input{width:110px;padding:10px;border-radius:12px;border:1px solid var(--glass-b);background:#0e1117;color:var(--text);text-align:center;font:600 1.1rem "Space Grotesk",sans-serif;letter-spacing:.2em;text-transform:uppercase;outline:none}
+.join input:focus{border-color:var(--cyan)}
+#onMsg{margin-top:10px;min-height:1.5em;font-weight:500;color:var(--cyan)}
+.score{display:flex;gap:10px;justify-content:center;margin-bottom:12px;flex-wrap:wrap}
+.score div{min-width:96px;padding:6px 12px;border-radius:14px;background:var(--glass);border:1px solid var(--glass-b)}
+.score small{display:block;color:var(--muted);font-size:.75rem}
+.score b{font-family:"Space Grotesk",sans-serif;font-size:1.3rem}
+.status{font-weight:600;min-height:3em;margin-bottom:10px}
+.pads{margin:0 auto 12px}
+.pads.one{width:min(100%,440px)}
+.pads.two{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%}
+.rbtn{width:100%;border:none;border-radius:20px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;user-select:none;-webkit-user-select:none;touch-action:manipulation;
+ font-family:"Space Grotesk",sans-serif;font-weight:700;transition:background .08s}
+.pads.one .rbtn{height:min(240px,38vmin)}
+.pads.two .rbtn{height:min(300px,44vmin)}
+.rbtn .big{font-size:clamp(1.1rem,4.5vmin,1.7rem);line-height:1.2;padding:0 8px}
+.rbtn small{font:500 .8rem Inter,sans-serif;opacity:.75}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+  <section class="screen" id="home">
+    <div class="mark">⚡</div>
+    <h1>Reaction Test</h1>
+    <p class="sub">Wait for green, then tap faster than anyone.</p>
+    <div class="group"><span>Mode</span><div class="seg" data-opt="mode">
+      <button class="pill" data-v="solo" aria-pressed="true">Normal test</button>
+      <button class="pill" data-v="cpu" aria-pressed="false">vs Computer</button>
+      <button class="pill" data-v="two" aria-pressed="false">2 Players (same device)</button>
+      <button class="pill" data-v="online" aria-pressed="false">Online (2 devices)</button></div></div>
+    <div class="group" id="gDiff" hidden><span>Computer speed</span><div class="seg" data-opt="diff">
+      <button class="pill" data-v="easy" aria-pressed="false">Easy</button>
+      <button class="pill" data-v="med" aria-pressed="true">Medium</button>
+      <button class="pill" data-v="hard" aria-pressed="false">Hard</button></div></div>
+    <div class="group" id="gTarget" hidden><span>First to</span><div class="seg" data-opt="target">
+      <button class="pill" data-v="3" aria-pressed="true">3 points</button>
+      <button class="pill" data-v="5" aria-pressed="false">5 points</button></div></div>
+    <div class="group" id="gOnline" hidden><span>Play a friend on another device</span>
+      <button class="btn primary" id="mk">Create room</button>
+      <div class="join"><input id="code" maxlength="4" placeholder="CODE" autocomplete="off" autocapitalize="characters" aria-label="Room code"><button class="btn" id="jn">Join</button></div>
+      <p id="onMsg" role="status"></p></div>
+    <button class="btn primary" id="play">▶ Play</button>
+  </section>
+
+  <section class="screen" id="game" hidden>
+    <div class="score" id="vs" hidden>
+      <div><small id="nA">You</small><b id="vA">0</b></div>
+      <div><small id="nB">Computer</small><b id="vB">0</b></div>
+    </div>
+    <div class="score" id="stats" hidden>
+      <div><small>Last</small><b id="sL">–</b></div>
+      <div><small>Best</small><b id="sB">–</b></div>
+      <div><small>Average</small><b id="sA">–</b></div>
+    </div>
+    <p class="status" id="status" role="status"></p>
+    <div class="pads one" id="pads"></div>
+    <button class="btn primary" id="again">Restart</button>
+    <button class="btn" id="home2">Home</button>
+  </section>
+</main>
+<script>
+(function () {
+  'use strict';
+  var $ = function (s) { return document.querySelector(s); };
+  function rnd(n) { return Math.floor(Math.random() * n); }
+  function store(k, v) {
+    try { if (v === undefined) return localStorage.getItem('pv_' + k); localStorage.setItem('pv_' + k, String(v)); } catch (e) { return null; }
+    return null;
+  }
+
+  var opt = { mode: 'solo', diff: 'med', target: '3' };
+  var score = { a: 0, b: 0 }, phase = 'idle', t0 = 0, timers = [], res = { me: null, opp: null }, pads = [], cpuMs = 0;
+  var tries = [], peer = null, conn = null, isHost = false;
+  var COLORS = { wait: ['#ff5c7a', '#0F1115'], go: ['#4ade80', '#0F1115'], done: ['#232837', '#eceff6'], idle: ['#232837', '#eceff6'] };
+
+  function later(fn, ms) { var id = setTimeout(fn, ms); timers.push(id); return id; }
+  function clearAll() { timers.forEach(clearTimeout); timers = []; }
+
+  /* ---------- home screen ---------- */
+  [].forEach.call(document.querySelectorAll('.seg'), function (seg) {
+    seg.addEventListener('click', function (e) {
+      var p = e.target.closest('.pill'); if (!p) return;
+      opt[seg.getAttribute('data-opt')] = p.getAttribute('data-v');
+      [].forEach.call(seg.querySelectorAll('.pill'), function (x) { x.setAttribute('aria-pressed', x === p ? 'true' : 'false'); });
+      syncHome();
+    });
+  });
+  function syncHome() {
+    var m = opt.mode;
+    $('#gDiff').hidden = m !== 'cpu';
+    $('#gTarget').hidden = m === 'solo';
+    $('#gOnline').hidden = m !== 'online';
+    $('#play').hidden = m === 'online';
+    if (m !== 'online') { closeNet(); setMsg(''); }
+  }
+
+  /* ---------- pads ---------- */
+  function build() {
+    var box = $('#pads'); box.innerHTML = ''; pads = [];
+    var n = opt.mode === 'two' ? 2 : 1;
+    box.className = 'pads ' + (n === 2 ? 'two' : 'one');
+    for (var i = 1; i <= n; i++) {
+      (function (p) {
+        var b = document.createElement('button');
+        b.className = 'rbtn'; b.setAttribute('aria-label', n === 2 ? 'Player ' + p + ' button' : 'Reaction button');
+        b.addEventListener('pointerdown', function (e) { e.preventDefault(); tap(p); });
+        box.appendChild(b); pads.push(b);
+      })(i);
+    }
+  }
+  function paint(state, big, small) {
+    var c = COLORS[state];
+    pads.forEach(function (b, i) {
+      b.style.background = c[0]; b.style.color = c[1];
+      var lab = opt.mode === 'two' ? 'Player ' + (i + 1) + ' · key ' + (i ? 'L' : 'A') : (small || '');
+      b.innerHTML = '<span class="big">' + big + '</span><small>' + lab + '</small>';
+    });
+  }
+  function say(t) { $('#status').textContent = t; }
+  function scoreUI() { $('#vA').textContent = score.a; $('#vB').textContent = score.b; }
+
+  /* ---------- round flow ---------- */
+  function startRound() {
+    var d = 1500 + rnd(2500);
+    if (opt.mode === 'online') { if (!isHost) return; send({ t: 'round', d: d }); }
+    beginWait(d);
+  }
+  function beginWait(d) {
+    clearAll(); phase = 'wait'; res = { me: null, opp: null };
+    paint('wait', 'Wait for green…', 'Don’t tap yet');
+    if (opt.mode === 'solo') say('Tap the moment the box turns green.');
+    else say(opt.mode === 'two' ? 'Get ready. First to tap after green scores.' : 'Get ready…');
+    later(go, d);
+  }
+  function go() {
+    phase = 'go'; t0 = performance.now();
+    paint('go', 'TAP!', 'Go go go');
+    if (opt.mode === 'cpu') {
+      var r = { easy: [480, 720], med: [300, 480], hard: [210, 300] }[opt.diff];
+      cpuMs = r[0] + rnd(r[1] - r[0]);
+      later(function () { if (phase === 'go') endRound('b', {}); }, cpuMs);
+    } else if (opt.mode === 'online') {
+      later(function () {
+        if (phase === 'go' && res.me === null) { res.me = 9999; send({ t: 'tap', ms: 9999 }); resolveOnline(); }
+      }, 2500);
+    }
+  }
+  function tap(p) {
+    if (phase === 'done' && opt.mode === 'solo') { startRound(); return; }
+    if (phase === 'wait') { early(p); return; }
+    if (phase !== 'go') return;
+    var ms = Math.round(performance.now() - t0), m = opt.mode;
+    if (m === 'solo') soloDone(ms);
+    else if (m === 'cpu') endRound('a', { ms: ms });
+    else if (m === 'two') endRound(p === 1 ? 'a' : 'b', { ms: ms });
+    else {
+      if (res.me !== null) return;
+      res.me = ms; send({ t: 'tap', ms: ms });
+      paint('done', ms + ' ms', 'Waiting for your friend…'); resolveOnline();
+    }
+  }
+  function early(p) {
+    var m = opt.mode;
+    if (m === 'solo') {
+      phase = 'done'; clearAll(); paint('wait', 'Too soon!', 'Wait for green');
+      say('Too soon! Trying again…'); later(startRound, 1100);
+    } else if (m === 'cpu') endRound('b', { why: 'You jumped the gun' });
+    else if (m === 'two') endRound(p === 1 ? 'b' : 'a', { why: 'Player ' + p + ' jumped the gun' });
+    else { send({ t: 'early' }); endRound('b', { why: 'You jumped the gun' }); }
+  }
+  function soloDone(ms) {
+    phase = 'done'; clearAll();
+    tries.push(ms);
+    var best = parseFloat(store('best_react'));
+    if (isNaN(best) || ms < best) { best = ms; store('best_react', ms); }
+    var avg = Math.round(tries.reduce(function (a, b) { return a + b; }, 0) / tries.length);
+    $('#sL').textContent = ms + ' ms'; $('#sB').textContent = best + ' ms'; $('#sA').textContent = avg + ' ms';
+    paint('done', ms + ' ms', 'Tap here or press Space to go again');
+    say(ms < 200 ? 'Lightning fast!' : ms < 300 ? 'Great reflexes.' : ms < 450 ? 'Not bad. Try again.' : 'Wake up! Try again.');
+  }
+  function resolveOnline() {
+    if (phase === 'done' || res.me === null || res.opp === null) return;
+    if (res.me < res.opp) endRound('a', { ms: res.me, oms: res.opp });
+    else if (res.opp < res.me) endRound('b', { ms: res.me, oms: res.opp });
+    else endRound(null, {});
+  }
+  function endRound(w, info) {
+    if (phase === 'done') return;
+    phase = 'done'; clearAll();
+    var m = opt.mode, t, big;
+    if (w) score[w]++;
+    scoreUI();
+    if (m === 'cpu') {
+      if (info.why) t = info.why + '. Point to the Computer.';
+      else if (w === 'a') t = 'You win the round: ' + info.ms + ' ms (Computer: ' + cpuMs + ' ms).';
+      else t = 'Computer wins the round: ' + cpuMs + ' ms.';
+      big = w === 'a' ? 'You win!' : 'Computer wins';
+    } else if (m === 'two') {
+      if (info.why) t = info.why + '. Point to Player ' + (w === 'a' ? 1 : 2) + '.';
+      else t = 'Player ' + (w === 'a' ? 1 : 2) + ' wins the round with ' + info.ms + ' ms.';
+      big = null;
+    } else {
+      if (!w) t = 'Dead heat. No point, replaying.';
+      else if (info.why) t = info.why + (w === 'a' ? '. Point to you.' : '. Point to your friend.');
+      else t = (w === 'a' ? 'You win the round: ' + info.ms + ' ms vs ' + info.oms + ' ms.' : 'Your friend wins the round: ' + info.oms + ' ms vs your ' + info.ms + ' ms.');
+      big = !w ? 'Draw' : (w === 'a' ? 'You win!' : 'Friend wins');
+    }
+    say(t);
+    paint('done', big || '', '');
+    if (m === 'two') {
+      pads[0].querySelector('.big').textContent = w === 'a' ? '🏆 Point!' : '✖';
+      pads[1].querySelector('.big').textContent = w === 'b' ? '🏆 Point!' : '✖';
+    }
+    var T = parseInt(opt.target, 10);
+    if (score.a >= T || score.b >= T) { later(matchOver, 1600); return; }
+    if (opt.mode !== 'online' || isHost) later(startRound, 1900);
+    else later(function () { if (phase === 'done') paint('idle', 'Get ready…', ''); }, 1500);
+  }
+  function matchOver() {
+    var m = opt.mode, a = score.a > score.b, msg;
+    if (m === 'cpu') msg = a ? 'You beat the Computer!' : 'The Computer wins this one.';
+    else if (m === 'two') msg = 'Player ' + (a ? 1 : 2) + ' wins the match!';
+    else msg = a ? 'You win the match!' : 'Your friend wins the match.';
+    var ov = document.createElement('div');
+    ov.id = 'over';
+    ov.style.cssText = 'position:absolute;inset:-8px;background:rgba(15,17,21,.94);display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:20px;z-index:3';
+    ov.innerHTML = '<h2 style="font-size:1.7rem;margin-bottom:6px">Match over</h2><p class="sub">' + msg + ' (' + score.a + ' – ' + score.b + ')</p>';
+    var pa = document.createElement('button'); pa.className = 'btn primary'; pa.textContent = 'Play again';
+    var ho = document.createElement('button'); ho.className = 'btn'; ho.textContent = 'Home';
+    pa.onclick = function () { if (opt.mode === 'online') send({ t: 'new' }); resetMatch(); };
+    ho.onclick = goHome;
+    ov.appendChild(pa); ov.appendChild(ho); $('#game').appendChild(ov); pa.focus();
+  }
+  function removeOver() { var o = $('#over'); if (o) o.parentNode.removeChild(o); }
+  function resetMatch() {
+    clearAll(); removeOver(); score = { a: 0, b: 0 }; res = { me: null, opp: null };
+    scoreUI(); phase = 'idle';
+    if (opt.mode === 'online' && !isHost) { paint('idle', 'Get ready…', ''); say('Waiting for the host…'); return; }
+    paint('idle', 'Get ready…', ''); say('Get ready…');
+    later(startRound, 700);
+  }
+
+  /* ---------- screens ---------- */
+  function names() {
+    var m = opt.mode;
+    $('#nA').textContent = m === 'two' ? 'Player 1' : 'You';
+    $('#nB').textContent = m === 'two' ? 'Player 2' : (m === 'cpu' ? 'Computer' : 'Friend');
+  }
+  function showGame() {
+    $('#home').hidden = true; $('#game').hidden = false;
+    var solo = opt.mode === 'solo';
+    $('#vs').hidden = solo; $('#stats').hidden = !solo;
+    names(); build(); removeOver();
+    tries = []; ['sL', 'sB', 'sA'].forEach(function (id) { $('#' + id).textContent = '–'; });
+    var best = parseFloat(store('best_react')); if (!isNaN(best)) $('#sB').textContent = best + ' ms';
+    resetMatch();
+  }
+  function goHome() {
+    clearAll(); removeOver(); phase = 'idle';
+    if (opt.mode === 'online') { closeNet(); setMsg(''); }
+    $('#game').hidden = true; $('#home').hidden = false;
+  }
+  $('#play').onclick = showGame;
+  $('#again').onclick = function () { if (opt.mode === 'online') send({ t: 'new' }); if (opt.mode === 'solo') { tries = []; ['sL', 'sA'].forEach(function (id) { $('#' + id).textContent = '–'; }); } resetMatch(); };
+  $('#home2').onclick = goHome;
+  document.addEventListener('keydown', function (e) {
+    if (e.repeat || $('#game').hidden) return;
+    var k = e.key;
+    if (opt.mode === 'two') {
+      if (k === 'a' || k === 'A') { e.preventDefault(); tap(1); }
+      else if (k === 'l' || k === 'L') { e.preventDefault(); tap(2); }
+    } else if (k === ' ' || k === 'Enter') {
+      if (e.target && e.target.id && (e.target.id === 'again' || e.target.id === 'home2')) return;
+      e.preventDefault(); tap(1);
+    }
+  });
+
+  /* ---------- online play (WebRTC through the free PeerJS broker) ---------- */
+  function setMsg(t) { $('#onMsg').textContent = t; }
+  function send(o) { try { if (conn && conn.open) conn.send(o); } catch (e) {} }
+  function closeNet() {
+    try { if (conn) conn.close(); } catch (e) {}
+    try { if (peer) peer.destroy(); } catch (e) {}
+    conn = null; peer = null;
+  }
+  function loadPeer(cb) {
+    if (window.Peer) { cb(); return; }
+    var s = document.createElement('script');
+    s.src = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';
+    s.onload = cb;
+    s.onerror = function () { setMsg('Could not load online play. Check your connection and try again.'); };
+    document.head.appendChild(s);
+  }
+  function roomCode() {
+    var ch = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', c = '';
+    for (var i = 0; i < 4; i++) c += ch.charAt(rnd(ch.length));
+    return c;
+  }
+  function bind(c) {
+    conn = c;
+    function ready() { showGame(); }
+    if (c.open) ready(); else c.on('open', ready);
+    c.on('data', function (d) {
+      if (!d) return;
+      if (d.t === 'round' && typeof d.d === 'number') { removeOver(); beginWait(d.d); }
+      else if (d.t === 'tap' && typeof d.ms === 'number') { if (phase === 'wait' || phase === 'go') { res.opp = d.ms; resolveOnline(); } }
+      else if (d.t === 'early') { if ((phase === 'wait' || phase === 'go') && res.opp === null) endRound('a', { why: 'Your friend jumped the gun' }); }
+      else if (d.t === 'new') resetMatch();
+    });
+    c.on('close', function () {
+      if (!$('#game').hidden) { clearAll(); phase = 'idle'; say('Your friend left the game.'); paint('idle', 'Disconnected', ''); }
+      else setMsg('Connection closed.');
+    });
+  }
+  function createRoom() {
+    closeNet(); isHost = true; setMsg('Setting up…');
+    loadPeer(function () {
+      var id = roomCode();
+      peer = new Peer('pvrt-' + id);
+      peer.on('open', function () { setMsg('Room code: ' + id + '. Share it with your friend and wait here.'); });
+      peer.on('connection', function (c) { if (conn) { c.close(); return; } bind(c); });
+      peer.on('error', function (e) {
+        if (e.type === 'unavailable-id') createRoom();
+        else setMsg('Connection problem (' + e.type + '). Try again.');
+      });
+    });
+  }
+  function joinRoom() {
+    var id = $('#code').value.trim().toUpperCase();
+    if (id.length !== 4) { setMsg('Enter the 4-character room code.'); return; }
+    closeNet(); isHost = false; setMsg('Connecting…');
+    loadPeer(function () {
+      peer = new Peer();
+      peer.on('open', function () { bind(peer.connect('pvrt-' + id, { reliable: true })); });
+      peer.on('error', function (e) {
+        setMsg(e.type === 'peer-unavailable' ? 'Room not found. Check the code.' : 'Connection problem (' + e.type + '). Try again.');
+      });
+    });
+  }
+  $('#mk').onclick = createRoom;
+  $('#jn').onclick = joinRoom;
+  $('#code').addEventListener('keydown', function (e) { if (e.key === 'Enter') joinRoom(); });
+
+  syncHome();
+})();
+</script>
+</body>
+</html>

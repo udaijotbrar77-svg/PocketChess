@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simon Says · Pixel Vault</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0F1115;--purple:#a855f7;--cyan:#22d3ee;--glass:rgba(255,255,255,.045);--glass-b:rgba(255,255,255,.09);--text:#eceff6;--muted:#8c94ab;--danger:#ff5c7a;--u:min(88px,15vmin)}
+*{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--text);font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.5;min-height:100vh;
+ background-image:radial-gradient(700px 420px at 85% -5%,rgba(168,85,247,.22),transparent 65%),radial-gradient(600px 380px at 5% 8%,rgba(34,211,238,.14),transparent 65%);background-repeat:no-repeat;-webkit-tap-highlight-color:transparent}
+h3{font-family:"Space Grotesk",Inter,system-ui,sans-serif}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+#app{position:relative;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:14px}
+.home{text-align:center;max-width:420px}
+.home .big{font-size:clamp(40px,12vmin,72px);line-height:1.1}
+.home h3{font-size:clamp(1.3rem,5vmin,1.9rem);letter-spacing:-.02em;margin:8px 0;background:linear-gradient(90deg,var(--purple),var(--cyan));-webkit-background-clip:text;background-clip:text;color:transparent}
+.home p{color:var(--muted);margin:4px 0 14px;font-size:.95rem}
+.btn{display:inline-flex;align-items:center;justify-content:center;padding:10px 22px;margin:4px;border-radius:12px;font-weight:600;font-size:.95rem;border:1px solid var(--glass-b);background:var(--glass);transition:all .15s}
+.btn:hover{border-color:rgba(255,255,255,.28);background:rgba(255,255,255,.08)}
+.btn.primary{border:none;color:#0F1115;background:linear-gradient(90deg,var(--purple),var(--cyan))}
+.btn.primary:hover{filter:brightness(1.1);box-shadow:0 6px 22px rgba(168,85,247,.45)}
+.opt{padding:8px 16px;margin:2px 0 10px;border-radius:12px;border:1px solid var(--glass-b);background:var(--glass);font-weight:500}
+.best{color:var(--cyan);font-weight:600;min-height:1.5em;font-size:.9rem}
+.over{position:absolute;inset:0;background:rgba(15,17,21,.93);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-align:center;padding:20px;z-index:3}
+.over h3{font-size:1.6rem;color:var(--text);background:none;-webkit-text-fill-color:initial;margin-bottom:6px}
+.over p{color:var(--muted)}
+.box{display:flex;flex-direction:column;align-items:center;gap:calc(var(--u)*.14);width:100%}
+.status{font-weight:600;min-height:1.5em;text-align:center}
+.hud{display:flex;gap:10px;font-family:"Space Grotesk",sans-serif;font-weight:600}
+.hud span{padding:5px 14px;border-radius:999px;background:var(--glass);border:1px solid var(--glass-b)}
+.hud b{color:var(--cyan)}
+.ttt{display:grid;grid-template-columns:repeat(3,var(--u));gap:8px}
+.cell{width:var(--u);height:var(--u);border-radius:14px;background:var(--glass);border:1px solid var(--glass-b);font-family:"Space Grotesk",sans-serif;font-weight:700;font-size:calc(var(--u)*.45)}
+.cell:hover{border-color:rgba(168,85,247,.55)}
+.cell.X{color:var(--cyan)}.cell.O{color:var(--purple)}.cell.win{background:rgba(168,85,247,.25);border-color:var(--purple)}
+.mem{display:grid;grid-template-columns:repeat(4,calc(var(--u)*.78));gap:8px}
+.mc{width:calc(var(--u)*.78);height:calc(var(--u)*.78);border-radius:12px;background:#171a21;border:1px solid var(--glass-b);font-size:calc(var(--u)*.4);line-height:1}
+.mc:hover{border-color:rgba(168,85,247,.55)}
+.mc.up{background:rgba(168,85,247,.2);border-color:var(--purple)}.mc.done{background:rgba(34,211,238,.16);border-color:var(--cyan)}
+canvas{background:#0a0c10;border:1px solid var(--glass-b);border-radius:14px;width:min(300px,56vmin);height:min(300px,56vmin);touch-action:none}
+.dpad{display:none;grid-template-columns:repeat(3,48px);gap:6px}
+@media (pointer:coarse){.dpad{display:grid}}
+.dpad button{width:48px;height:48px;border-radius:12px;background:var(--glass);border:1px solid var(--glass-b);font-size:18px}
+.holes{display:grid;grid-template-columns:repeat(3,calc(var(--u)*.9));gap:10px}
+.hole{width:calc(var(--u)*.9);height:calc(var(--u)*.9);border-radius:50%;background:#171a21;border:1px solid var(--glass-b);font-size:calc(var(--u)*.45);line-height:1;box-shadow:inset 0 6px 14px rgba(0,0,0,.6)}
+.rps{display:flex;gap:12px}
+.rps button{width:var(--u);height:var(--u);border-radius:16px;font-size:calc(var(--u)*.46);background:var(--glass);border:1px solid var(--glass-b)}
+.rps button:hover{border-color:var(--purple)}
+.gi{display:flex;gap:8px;align-items:center}
+.gi input{width:110px;padding:10px;border-radius:10px;border:1px solid var(--glass-b);background:#0e1117;text-align:center;font-size:1.1rem;outline:none}
+.gi input:focus{border-color:var(--cyan)}
+.pads{display:grid;grid-template-columns:repeat(2,calc(var(--u)*1.1));gap:10px}
+.pad{width:calc(var(--u)*1.1);height:calc(var(--u)*1.1);border-radius:18px;border:none;opacity:.5;transition:opacity .1s,box-shadow .1s}
+.pad.lit{opacity:1;box-shadow:0 0 28px currentColor;filter:brightness(1.3)}
+.react{width:min(100%,380px);height:min(200px,34vmin);border:none;border-radius:18px;font-family:"Space Grotesk",sans-serif;font-weight:700;font-size:1.3rem;color:#0F1115;background:var(--danger)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+(function () {
+  'use strict';
+  var G = {"id": "simon", "title": "Simon Says", "icon": "🎵", "desc": "Watch the pattern of lights, then repeat it. It gets longer every round.", "controls": "Watch the flashes, then tap the same pads in the same order."};
+  var app = document.getElementById('app'), cleanups = [], optState = {};
+  function $(s) { return document.querySelector(s); }
+  function el(t, c, h) { var e = document.createElement(t); if (c) e.className = c; if (h != null) e.innerHTML = h; return e; }
+  function store(k, v) {
+    try { if (v === undefined) return localStorage.getItem('pv_' + k); localStorage.setItem('pv_' + k, String(v)); } catch (e) { return null; }
+    return null;
+  }
+  function rnd(n) { return Math.floor(Math.random() * n); }
+  function shuffle(a) { for (var i = a.length - 1; i > 0; i--) { var j = rnd(i + 1), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+  function cleanup() { cleanups.forEach(function (f) { try { f(); } catch (e) {} }); cleanups = []; }
+  function ctx() {
+    return {
+      opt: function (k) { var o = G.opts.filter(function (x) { return x.k === k; })[0]; return o.vals[optState[k] || 0]; },
+      later: function (fn, ms) { var id = setTimeout(fn, ms); cleanups.push(function () { clearTimeout(id); }); return id; },
+      every: function (fn, ms) { var id = setInterval(fn, ms); cleanups.push(function () { clearInterval(id); }); return id; },
+      onCleanup: function (fn) { cleanups.push(fn); },
+      finish: function (text, score, low) {
+        var line = '';
+        if (score !== null && score !== undefined) {
+          var old = parseFloat(store('best_' + G.id)), nb = isNaN(old) || (low ? score < old : score > old);
+          if (nb) store('best_' + G.id, score);
+          line = nb ? 'New best: ' + score : 'Best: ' + old;
+        }
+        cleanup();
+        var ov = el('div', 'over', '<h3>Game over</h3><p>' + text + '</p><div class="best">' + line + '</div>');
+        var again = el('button', 'btn primary', 'Play again'), home = el('button', 'btn', 'Home');
+        again.onclick = play; home.onclick = showHome;
+        ov.appendChild(again); ov.appendChild(home); app.appendChild(ov); again.focus();
+      }
+    };
+  }
+  function showHome() {
+    cleanup(); app.innerHTML = '';
+    var h = el('div', 'home'), best = store('best_' + G.id);
+    h.innerHTML = '<div class="big">' + G.icon + '</div><h3>' + G.title + '</h3><p>' + G.desc + '</p>';
+    (G.opts || []).forEach(function (o) {
+      var b = el('button', 'opt');
+      function lab() { b.textContent = o.label + ': ' + o.vals[optState[o.k] || 0]; }
+      b.onclick = function () { optState[o.k] = ((optState[o.k] || 0) + 1) % o.vals.length; lab(); };
+      lab(); h.appendChild(b); h.appendChild(el('br'));
+    });
+    h.appendChild(el('div', 'best', best !== null ? 'Best: ' + best : ''));
+    var p = el('button', 'btn primary', '▶ Play'); p.onclick = play;
+    h.appendChild(p); h.appendChild(el('p', '', G.controls));
+    app.appendChild(h); p.focus();
+  }
+  function play() {
+    cleanup(); app.innerHTML = '';
+    var box = el('div', 'box'); app.appendChild(box);
+    try { G.run(box, ctx()); }
+    catch (e) { box.innerHTML = '<p class="status">Something went wrong starting this game.</p>'; }
+  }
+  
+function run(box, c) {
+  var cols = ['#a855f7', '#22d3ee', '#facc15', '#ff5c7a'], seq = [], pos = 0, lock = true, pads = [];
+  var hud = el('div', 'hud', '<span>Round <b id="sr">0</b></span>'), st = el('p', 'status', 'Watch…'), grid = el('div', 'pads');
+  box.appendChild(hud); box.appendChild(st); box.appendChild(grid);
+  function flash(i) { pads[i].classList.add('lit'); c.later(function () { pads[i].classList.remove('lit'); }, 350); }
+  function next() {
+    seq.push(rnd(4)); pos = 0; lock = true; st.textContent = 'Watch…'; $('#sr').textContent = seq.length;
+    seq.forEach(function (p, i) { c.later(function () { flash(p); }, 500 + i * 600); });
+    c.later(function () { lock = false; st.textContent = 'Your turn'; }, 500 + seq.length * 600);
+  }
+  cols.forEach(function (col, i) {
+    var b = el('button', 'pad'); b.style.background = col; b.style.color = col; b.setAttribute('aria-label', 'Pad ' + (i + 1));
+    b.onclick = function () {
+      if (lock) return;
+      flash(i);
+      if (i !== seq[pos]) { lock = true; st.textContent = 'Wrong pad.'; var s = seq.length - 1; c.later(function () { c.finish('You reached round ' + seq.length + '.', s); }, 900); return; }
+      pos++;
+      if (pos === seq.length) { lock = true; st.textContent = 'Nice!'; c.later(next, 900); }
+    };
+    grid.appendChild(b); pads.push(b);
+  });
+  c.later(next, 400);
+}
+  G.run = run;
+  showHome();
+})();
+</script>
+</body>
+</html>

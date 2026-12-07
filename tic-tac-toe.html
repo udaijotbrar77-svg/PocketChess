@@ -36,6 +36,10 @@ h1{font-size:clamp(1.6rem,6vmin,2.3rem);letter-spacing:-.02em;margin:6px 0;backg
 .score small{display:block;color:var(--muted);font-size:.75rem}
 .score b{font-family:"Space Grotesk",sans-serif;font-size:1.3rem}
 .score .on{border-color:var(--cyan);box-shadow:0 0 18px rgba(34,211,238,.2)}
+.join{display:flex;gap:6px;justify-content:center;margin-top:8px}
+.join input{width:110px;padding:10px;border-radius:12px;border:1px solid var(--glass-b);background:#0e1117;color:var(--text);text-align:center;font:600 1.1rem "Space Grotesk",sans-serif;letter-spacing:.2em;text-transform:uppercase;outline:none}
+.join input:focus{border-color:var(--cyan)}
+#onMsg{margin-top:10px;min-height:1.5em;font-weight:500;color:var(--cyan)}
 .status{font-weight:600;min-height:1.6em;margin-bottom:10px}
 .board{display:grid;grid-template-columns:repeat(3,var(--u));gap:8px;justify-content:center;margin-bottom:12px}
 .cell{width:var(--u);height:var(--u);border-radius:16px;background:var(--glass);border:1px solid var(--glass-b);font-family:"Space Grotesk",sans-serif;font-weight:700;font-size:calc(var(--u)*.5);line-height:1;transition:border-color .15s,background .15s}
@@ -56,7 +60,8 @@ h1{font-size:clamp(1.6rem,6vmin,2.3rem);letter-spacing:-.02em;margin:6px 0;backg
     <p class="sub">Get three in a row before your opponent does.</p>
     <div class="group"><span>Mode</span><div class="seg" data-opt="mode">
       <button class="pill" data-v="cpu" aria-pressed="true">vs Computer</button>
-      <button class="pill" data-v="two" aria-pressed="false">2 Players</button></div></div>
+      <button class="pill" data-v="two" aria-pressed="false">2 Players</button>
+      <button class="pill" data-v="online" aria-pressed="false">Online (2 devices)</button></div></div>
     <div class="group" id="gDiff"><span>Difficulty</span><div class="seg" data-opt="diff">
       <button class="pill" data-v="easy" aria-pressed="false">Easy</button>
       <button class="pill" data-v="med" aria-pressed="true">Medium</button>
@@ -64,6 +69,10 @@ h1{font-size:clamp(1.6rem,6vmin,2.3rem);letter-spacing:-.02em;margin:6px 0;backg
     <div class="group" id="gSide"><span>You play</span><div class="seg" data-opt="side">
       <button class="pill" data-v="X" aria-pressed="true">X (go first)</button>
       <button class="pill" data-v="O" aria-pressed="false">O (go second)</button></div></div>
+    <div class="group" id="gOnline" hidden><span>Play a friend on another device</span>
+      <button class="btn primary" id="mk">Create room</button>
+      <div class="join"><input id="code" maxlength="4" placeholder="CODE" autocomplete="off" autocapitalize="characters" aria-label="Room code"><button class="btn" id="jn">Join</button></div>
+      <p id="onMsg" role="status"></p></div>
     <button class="btn primary" id="play">▶ Play</button>
   </section>
 
@@ -85,10 +94,11 @@ h1{font-size:clamp(1.6rem,6vmin,2.3rem);letter-spacing:-.02em;margin:6px 0;backg
   var $ = function (s) { return document.querySelector(s); };
   var opt = { mode: 'cpu', diff: 'med', side: 'X' };
   var L = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+  var peer = null, conn = null, myMark = 'X', isHost = false;
   var b, turn, over, cells = [], timer = null, score = { a: 0, d: 0, b: 0 };
 
   function rnd(n) { return Math.floor(Math.random() * n); }
-  function human() { return opt.side; }
+  function human() { return opt.mode === 'online' ? myMark : opt.side; }
   function cpu() { return opt.side === 'X' ? 'O' : 'X'; }
 
   /* options */
@@ -101,8 +111,9 @@ h1{font-size:clamp(1.6rem,6vmin,2.3rem);letter-spacing:-.02em;margin:6px 0;backg
     });
   });
   function syncHome() {
-    var two = opt.mode === 'two';
-    $('#gDiff').hidden = two; $('#gSide').hidden = two;
+    var cp = opt.mode === 'cpu', on = opt.mode === 'online';
+    $('#gDiff').hidden = !cp; $('#gSide').hidden = !cp; $('#gOnline').hidden = !on; $('#play').hidden = on;
+    if (!on) { closeNet(); setMsg(''); }
   }
 
   /* logic */
@@ -159,17 +170,18 @@ h1{font-size:clamp(1.6rem,6vmin,2.3rem);letter-spacing:-.02em;margin:6px 0;backg
     }
   }
   function names() {
-    var cp = opt.mode === 'cpu';
-    $('#nA').textContent = cp ? 'You (' + human() + ')' : 'Player X';
-    $('#nB').textContent = cp ? 'Computer (' + cpu() + ')' : 'Player O';
+    var m = opt.mode, other = human() === 'X' ? 'O' : 'X';
+    $('#nA').textContent = m === 'two' ? 'Player X' : 'You (' + human() + ')';
+    $('#nB').textContent = m === 'two' ? 'Player O' : (m === 'cpu' ? 'Computer (' + cpu() + ')' : 'Friend (' + other + ')');
   }
   function scoreUI() {
     $('#vA').textContent = score.a; $('#vD').textContent = score.d; $('#vB').textContent = score.b;
   }
-  function who(p) { return opt.mode === 'cpu' ? (p === human() ? 'a' : 'b') : (p === 'X' ? 'a' : 'b'); }
+  function who(p) { return opt.mode !== 'two' ? (p === human() ? 'a' : 'b') : (p === 'X' ? 'a' : 'b'); }
   function setStatus() {
     var t;
     if (opt.mode === 'cpu') t = turn === human() ? 'Your turn' : 'Computer is thinking…';
+    else if (opt.mode === 'online') t = turn === human() ? 'Your turn' : 'Waiting for your friend…';
     else t = 'Player ' + turn + '’s turn';
     $('#status').textContent = t;
     $('#sA').classList.toggle('on', who(turn) === 'a'); $('#sB').classList.toggle('on', who(turn) === 'b');
@@ -186,8 +198,9 @@ h1{font-size:clamp(1.6rem,6vmin,2.3rem);letter-spacing:-.02em;margin:6px 0;backg
   }
   function click(i) {
     if (over || b[i]) return;
-    if (opt.mode === 'cpu' && turn !== human()) return;
+    if (opt.mode !== 'two' && turn !== human()) return;
     place(i);
+    if (opt.mode === 'online') send({ t: 'move', i: i });
   }
   function place(i) {
     b[i] = turn;
@@ -205,20 +218,94 @@ h1{font-size:clamp(1.6rem,6vmin,2.3rem);letter-spacing:-.02em;margin:6px 0;backg
     else {
       r.line.forEach(function (j) { cells[j].classList.add('win'); });
       var w = who(r.p); score[w]++;
-      msg = opt.mode === 'cpu' ? (w === 'a' ? 'You win!' : 'Computer wins.') : 'Player ' + r.p + ' wins!';
+      msg = opt.mode === 'two' ? 'Player ' + r.p + ' wins!' : (w === 'a' ? 'You win!' : (opt.mode === 'cpu' ? 'Computer wins.' : 'Your friend wins.'));
     }
     $('#status').textContent = msg; $('#sA').classList.remove('on'); $('#sB').classList.remove('on');
     scoreUI();
     $('#again').textContent = 'Next round';
   }
 
+
+  /* online play (WebRTC through the free PeerJS broker) */
+  function setMsg(t) { $('#onMsg').textContent = t; }
+  function send(o) { try { if (conn && conn.open) conn.send(o); } catch (e) {} }
+  function closeNet() {
+    try { if (conn) conn.close(); } catch (e) {}
+    try { if (peer) peer.destroy(); } catch (e) {}
+    conn = null; peer = null;
+  }
+  function loadPeer(cb) {
+    if (window.Peer) { cb(); return; }
+    var s = document.createElement('script');
+    s.src = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';
+    s.onload = cb;
+    s.onerror = function () { setMsg('Could not load online play. Check your connection and try again.'); };
+    document.head.appendChild(s);
+  }
+  function roomCode() {
+    var ch = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', c = '';
+    for (var i = 0; i < 4; i++) c += ch.charAt(rnd(ch.length));
+    return c;
+  }
+  function startOnline() {
+    myMark = isHost ? 'X' : 'O';
+    score = { a: 0, d: 0, b: 0 };
+    $('#home').hidden = true; $('#game').hidden = false; newRound();
+  }
+  function bind(c) {
+    conn = c;
+    function ready() { startOnline(); }
+    if (c.open) ready(); else c.on('open', ready);
+    c.on('data', function (d) {
+      if (!d) return;
+      if (d.t === 'move' && !over && typeof d.i === 'number' && d.i >= 0 && d.i < 9 && !b[d.i] && turn !== myMark) place(d.i);
+      else if (d.t === 'new') newRound();
+    });
+    c.on('close', function () {
+      if (!$('#game').hidden) {
+        over = true; clearTimeout(timer);
+        cells.forEach(function (x) { x.disabled = true; });
+        $('#status').textContent = 'Your friend left the game.';
+      } else setMsg('Connection closed.');
+    });
+  }
+  function createRoom() {
+    closeNet(); isHost = true; setMsg('Setting up…');
+    loadPeer(function () {
+      var id = roomCode();
+      peer = new Peer('pvttt-' + id);
+      peer.on('open', function () { setMsg('Room code: ' + id + '. Share it with your friend and wait here.'); });
+      peer.on('connection', function (c) { if (conn) { c.close(); return; } bind(c); });
+      peer.on('error', function (e) {
+        if (e.type === 'unavailable-id') createRoom();
+        else setMsg('Connection problem (' + e.type + '). Try again.');
+      });
+    });
+  }
+  function joinRoom() {
+    var id = $('#code').value.trim().toUpperCase();
+    if (id.length !== 4) { setMsg('Enter the 4-character room code.'); return; }
+    closeNet(); isHost = false; setMsg('Connecting…');
+    loadPeer(function () {
+      peer = new Peer();
+      peer.on('open', function () { bind(peer.connect('pvttt-' + id, { reliable: true })); });
+      peer.on('error', function (e) {
+        setMsg(e.type === 'peer-unavailable' ? 'Room not found. Check the code.' : 'Connection problem (' + e.type + '). Try again.');
+      });
+    });
+  }
+  $('#mk').onclick = createRoom;
+  $('#jn').onclick = joinRoom;
+  $('#code').addEventListener('keydown', function (e) { if (e.key === 'Enter') joinRoom(); });
+
   $('#play').onclick = function () {
     score = { a: 0, d: 0, b: 0 };
     $('#home').hidden = true; $('#game').hidden = false; newRound();
   };
-  $('#again').onclick = newRound;
+  $('#again').onclick = function () { if (opt.mode === 'online') send({ t: 'new' }); newRound(); };
   $('#home2').onclick = function () {
-    clearTimeout(timer); $('#game').hidden = true; $('#home').hidden = false; $('#play').focus();
+    clearTimeout(timer); $('#game').hidden = true; $('#home').hidden = false;
+    if (opt.mode === 'online') { closeNet(); setMsg(''); } else $('#play').focus();
   };
   syncHome();
 })();

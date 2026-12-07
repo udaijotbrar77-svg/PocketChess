@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tic Tac Toe · Pixel Vault</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0F1115;--purple:#a855f7;--cyan:#22d3ee;--glass:rgba(255,255,255,.045);--glass-b:rgba(255,255,255,.09);--text:#eceff6;--muted:#8c94ab;--u:min(96px,17vmin)}
+*{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--text);font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.5;min-height:100vh;
+ background-image:radial-gradient(700px 420px at 85% -5%,rgba(168,85,247,.22),transparent 65%),radial-gradient(600px 380px at 5% 8%,rgba(34,211,238,.14),transparent 65%);background-repeat:no-repeat;-webkit-tap-highlight-color:transparent}
+h1,h2{font-family:"Space Grotesk",Inter,system-ui,sans-serif}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+main{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:16px}
+.screen{text-align:center;width:100%;max-width:440px}
+.mark{font-size:clamp(40px,11vmin,64px);line-height:1.1}
+h1{font-size:clamp(1.6rem,6vmin,2.3rem);letter-spacing:-.02em;margin:6px 0;background:linear-gradient(90deg,var(--purple),var(--cyan));-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{color:var(--muted);margin-bottom:16px}
+.group{margin:12px 0}
+.group>span{display:block;font-size:.85rem;color:var(--muted);margin-bottom:6px}
+.seg{display:inline-flex;gap:6px;flex-wrap:wrap;justify-content:center}
+.pill{padding:8px 16px;border-radius:999px;border:1px solid var(--glass-b);background:var(--glass);color:var(--muted);font-weight:500;transition:all .15s}
+.pill:hover{color:var(--text);border-color:rgba(255,255,255,.2)}
+.pill[aria-pressed=true]{color:#fff;border-color:transparent;background:linear-gradient(90deg,var(--purple),#6d5cf6 55%,var(--cyan));box-shadow:0 4px 20px rgba(168,85,247,.35)}
+.btn{display:inline-flex;align-items:center;justify-content:center;padding:10px 22px;margin:4px;border-radius:12px;font-weight:600;border:1px solid var(--glass-b);background:var(--glass);transition:all .15s}
+.btn:hover{border-color:rgba(255,255,255,.28);background:rgba(255,255,255,.08)}
+.btn.primary{border:none;color:#0F1115;background:linear-gradient(90deg,var(--purple),var(--cyan))}
+.btn.primary:hover{filter:brightness(1.1);box-shadow:0 6px 22px rgba(168,85,247,.45)}
+.score{display:flex;gap:10px;justify-content:center;margin-bottom:12px}
+.score div{min-width:84px;padding:6px 12px;border-radius:14px;background:var(--glass);border:1px solid var(--glass-b)}
+.score small{display:block;color:var(--muted);font-size:.75rem}
+.score b{font-family:"Space Grotesk",sans-serif;font-size:1.3rem}
+.score .on{border-color:var(--cyan);box-shadow:0 0 18px rgba(34,211,238,.2)}
+.status{font-weight:600;min-height:1.6em;margin-bottom:10px}
+.board{display:grid;grid-template-columns:repeat(3,var(--u));gap:8px;justify-content:center;margin-bottom:12px}
+.cell{width:var(--u);height:var(--u);border-radius:16px;background:var(--glass);border:1px solid var(--glass-b);font-family:"Space Grotesk",sans-serif;font-weight:700;font-size:calc(var(--u)*.5);line-height:1;transition:border-color .15s,background .15s}
+.cell:not(:disabled):hover{border-color:rgba(168,85,247,.6);background:rgba(168,85,247,.08)}
+.cell:disabled{cursor:default}
+.cell.X{color:var(--cyan)}.cell.O{color:var(--purple)}
+.cell.pop{animation:pop .18s ease-out}
+.cell.win{background:rgba(168,85,247,.25);border-color:var(--purple);box-shadow:0 0 22px rgba(168,85,247,.4)}
+@keyframes pop{from{transform:scale(.6);opacity:.3}to{transform:scale(1);opacity:1}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<main>
+  <section class="screen" id="home">
+    <div class="mark">❌⭕</div>
+    <h1>Tic Tac Toe</h1>
+    <p class="sub">Get three in a row before your opponent does.</p>
+    <div class="group"><span>Mode</span><div class="seg" data-opt="mode">
+      <button class="pill" data-v="cpu" aria-pressed="true">vs Computer</button>
+      <button class="pill" data-v="two" aria-pressed="false">2 Players</button></div></div>
+    <div class="group" id="gDiff"><span>Difficulty</span><div class="seg" data-opt="diff">
+      <button class="pill" data-v="easy" aria-pressed="false">Easy</button>
+      <button class="pill" data-v="med" aria-pressed="true">Medium</button>
+      <button class="pill" data-v="imp" aria-pressed="false">Impossible</button></div></div>
+    <div class="group" id="gSide"><span>You play</span><div class="seg" data-opt="side">
+      <button class="pill" data-v="X" aria-pressed="true">X (go first)</button>
+      <button class="pill" data-v="O" aria-pressed="false">O (go second)</button></div></div>
+    <button class="btn primary" id="play">▶ Play</button>
+  </section>
+
+  <section class="screen" id="game" hidden>
+    <div class="score" aria-live="polite">
+      <div id="sA"><small id="nA">You</small><b id="vA">0</b></div>
+      <div id="sD"><small>Draws</small><b id="vD">0</b></div>
+      <div id="sB"><small id="nB">Computer</small><b id="vB">0</b></div>
+    </div>
+    <p class="status" id="status" role="status"></p>
+    <div class="board" id="board"></div>
+    <button class="btn primary" id="again">Restart</button>
+    <button class="btn" id="home2">Home</button>
+  </section>
+</main>
+<script>
+(function () {
+  'use strict';
+  var $ = function (s) { return document.querySelector(s); };
+  var opt = { mode: 'cpu', diff: 'med', side: 'X' };
+  var L = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+  var b, turn, over, cells = [], timer = null, score = { a: 0, d: 0, b: 0 };
+
+  function rnd(n) { return Math.floor(Math.random() * n); }
+  function human() { return opt.side; }
+  function cpu() { return opt.side === 'X' ? 'O' : 'X'; }
+
+  /* options */
+  [].forEach.call(document.querySelectorAll('.seg'), function (seg) {
+    seg.addEventListener('click', function (e) {
+      var p = e.target.closest('.pill'); if (!p) return;
+      opt[seg.getAttribute('data-opt')] = p.getAttribute('data-v');
+      [].forEach.call(seg.querySelectorAll('.pill'), function (x) { x.setAttribute('aria-pressed', x === p ? 'true' : 'false'); });
+      syncHome();
+    });
+  });
+  function syncHome() {
+    var two = opt.mode === 'two';
+    $('#gDiff').hidden = two; $('#gSide').hidden = two;
+  }
+
+  /* logic */
+  function result(bd) {
+    for (var i = 0; i < L.length; i++) {
+      var l = L[i];
+      if (bd[l[0]] && bd[l[0]] === bd[l[1]] && bd[l[0]] === bd[l[2]]) return { p: bd[l[0]], line: l };
+    }
+    return bd.indexOf('') < 0 ? { p: 'draw' } : null;
+  }
+  function mm(bd, p, me, depth) {
+    var r = result(bd);
+    if (r) return r.p === 'draw' ? 0 : (r.p === me ? 10 - depth : depth - 10);
+    var best = p === me ? -99 : 99;
+    for (var i = 0; i < 9; i++) {
+      if (bd[i]) continue;
+      bd[i] = p;
+      var s = mm(bd, p === 'X' ? 'O' : 'X', me, depth + 1);
+      bd[i] = '';
+      best = p === me ? Math.max(best, s) : Math.min(best, s);
+    }
+    return best;
+  }
+  function bestMove(me) {
+    var top = -99, moves = [];
+    for (var i = 0; i < 9; i++) {
+      if (b[i]) continue;
+      b[i] = me;
+      var s = mm(b, me === 'X' ? 'O' : 'X', me, 1);
+      b[i] = '';
+      if (s > top) { top = s; moves = [i]; } else if (s === top) moves.push(i);
+    }
+    return moves[rnd(moves.length)];
+  }
+  function randomMove() {
+    var f = []; for (var i = 0; i < 9; i++) if (!b[i]) f.push(i);
+    return f[rnd(f.length)];
+  }
+  function chooseMove() {
+    var chance = { easy: 0.75, med: 0.3, imp: 0 }[opt.diff];
+    return Math.random() < chance ? randomMove() : bestMove(cpu());
+  }
+
+  /* game flow */
+  function build() {
+    var bd = $('#board'); bd.innerHTML = ''; cells = [];
+    for (var i = 0; i < 9; i++) {
+      (function (i) {
+        var x = document.createElement('button');
+        x.className = 'cell'; x.setAttribute('aria-label', 'Square ' + (i + 1));
+        x.onclick = function () { click(i); };
+        bd.appendChild(x); cells.push(x);
+      })(i);
+    }
+  }
+  function names() {
+    var cp = opt.mode === 'cpu';
+    $('#nA').textContent = cp ? 'You (' + human() + ')' : 'Player X';
+    $('#nB').textContent = cp ? 'Computer (' + cpu() + ')' : 'Player O';
+  }
+  function scoreUI() {
+    $('#vA').textContent = score.a; $('#vD').textContent = score.d; $('#vB').textContent = score.b;
+  }
+  function who(p) { return opt.mode === 'cpu' ? (p === human() ? 'a' : 'b') : (p === 'X' ? 'a' : 'b'); }
+  function setStatus() {
+    var t;
+    if (opt.mode === 'cpu') t = turn === human() ? 'Your turn' : 'Computer is thinking…';
+    else t = 'Player ' + turn + '’s turn';
+    $('#status').textContent = t;
+    $('#sA').classList.toggle('on', who(turn) === 'a'); $('#sB').classList.toggle('on', who(turn) === 'b');
+  }
+  function newRound() {
+    clearTimeout(timer);
+    b = ['', '', '', '', '', '', '', '', '']; turn = 'X'; over = false;
+    build(); names(); scoreUI(); setStatus();
+    $('#again').textContent = 'Restart';
+    if (opt.mode === 'cpu' && cpu() === 'X') schedule();
+  }
+  function schedule() {
+    timer = setTimeout(function () { if (!over) place(chooseMove()); }, 450);
+  }
+  function click(i) {
+    if (over || b[i]) return;
+    if (opt.mode === 'cpu' && turn !== human()) return;
+    place(i);
+  }
+  function place(i) {
+    b[i] = turn;
+    var c = cells[i]; c.textContent = turn; c.className = 'cell ' + turn + ' pop'; c.disabled = true;
+    var r = result(b);
+    if (r) { finish(r); return; }
+    turn = turn === 'X' ? 'O' : 'X'; setStatus();
+    if (opt.mode === 'cpu' && turn === cpu()) schedule();
+  }
+  function finish(r) {
+    over = true;
+    cells.forEach(function (c) { c.disabled = true; });
+    var msg;
+    if (r.p === 'draw') { score.d++; msg = 'It’s a draw.'; }
+    else {
+      r.line.forEach(function (j) { cells[j].classList.add('win'); });
+      var w = who(r.p); score[w]++;
+      msg = opt.mode === 'cpu' ? (w === 'a' ? 'You win!' : 'Computer wins.') : 'Player ' + r.p + ' wins!';
+    }
+    $('#status').textContent = msg; $('#sA').classList.remove('on'); $('#sB').classList.remove('on');
+    scoreUI();
+    $('#again').textContent = 'Next round';
+  }
+
+  $('#play').onclick = function () {
+    score = { a: 0, d: 0, b: 0 };
+    $('#home').hidden = true; $('#game').hidden = false; newRound();
+  };
+  $('#again').onclick = newRound;
+  $('#home2').onclick = function () {
+    clearTimeout(timer); $('#game').hidden = true; $('#home').hidden = false; $('#play').focus();
+  };
+  syncHome();
+})();
+</script>
+</body>
+</html>

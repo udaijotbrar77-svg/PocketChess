@@ -247,6 +247,7 @@
       <h3 class="hd">⚡ ADMIN</h3>
       <div><b>Waiting for approval</b><div class="stack" id="penList" style="margin-top:8px"></div></div>
       <div><b>Reports</b><div class="stack" id="repList" style="margin-top:8px"></div></div>
+      <div><b>Accounts</b><div class="note" style="margin-top:4px">Delete removes the username and everything they made. Delete + block also stops that username from being used again. To remove their login completely, also delete them in Firebase → Authentication → Users.</div><div class="stack" id="acctList" style="margin-top:8px"></div></div>
       <div><b>All projects</b><div class="stack" id="allList" style="margin-top:8px"></div></div>
     </section>
   </main>
@@ -607,10 +608,11 @@ function setupAdmin(){
       row.append(m, open, rm, bl, dis); box.appendChild(row);
     });
   }, adminL);
+  listen(db.ref(R + "usernames"), s => { window.__accts = s.val() || {}; renderAccounts(); }, adminL);
   listen(db.ref(R + "mine"), s => {
     const box = $("#allList"); box.innerHTML = ""; const all = [];
     Object.entries(s.val() || {}).forEach(([uid, ps]) => Object.values(ps).forEach(p => all.push({ ...p, uid })));
-    all.sort((a, b) => (b.t || 0) - (a.t || 0)); window.__allMine = all;
+    all.sort((a, b) => (b.t || 0) - (a.t || 0)); window.__allMine = all; renderAccounts();
     if (!all.length) box.appendChild(el("div", "note", "No projects yet."));
     all.forEach(p => {
       const row = el("div", "row"), m = el("div", "m"); m.appendChild(el("b", "", p.title || p.slug)); m.appendChild(el("small", "", "@" + p.name + "/" + p.slug + (p.listed ? " · in Explore" : "")));
@@ -621,18 +623,30 @@ function setupAdmin(){
     });
   }, adminL);
 }
-async function adminRemove(name, slug, block, reportId){
-  if (!confirm(block ? "Remove ALL projects by @" + name + " and block the username?" : "Remove @" + name + "/" + slug + "?")) return;
-  const up = {}, items = (window.__allMine || []).filter(p => p.name === name && (block || p.slug === slug));
+function renderAccounts(){
+  const box = $("#acctList"); if (!box) return; box.innerHTML = "";
+  const accts = Object.entries(window.__accts || {}).sort((a, b) => a[0].localeCompare(b[0]));
+  if (!accts.length){ box.appendChild(el("div", "note", "No accounts yet.")); return; }
+  accts.forEach(([name, uid]) => {
+    const n = (window.__allMine || []).filter(p => p.name === name).length;
+    const row = el("div", "row"), m = el("div", "m"); m.appendChild(el("b", "", "@" + name)); m.appendChild(el("small", "", n + " project" + (n === 1 ? "" : "s")));
+    const del = el("button", "btn sm danger", "Delete account"); del.addEventListener("click", () => adminRemove(name, null, false, null, true, uid));
+    const bl = el("button", "btn sm danger", "Delete + block"); bl.addEventListener("click", () => adminRemove(name, null, true, null, true, uid));
+    row.append(m, del, bl); box.appendChild(row);
+  });
+}
+async function adminRemove(name, slug, block, reportId, wipe, uid){
+  if (!confirm(block ? "Delete @" + name + "'s account and ALL their projects, and block the username?" : wipe ? "Delete @" + name + "'s account and ALL their projects? They could sign up again." : "Remove @" + name + "/" + slug + "?")) return;
+  const up = {}, items = (window.__allMine || []).filter(p => p.name === name && (block || wipe || p.slug === slug));
   items.forEach(p => { up[R + "projects/" + name + "/" + p.slug] = null; up[R + "submissions/" + name + "/" + p.slug] = null; up[R + "mine/" + p.uid + "/" + p.slug] = null; up[R + "gallery/" + keyOf(name, p.slug)] = null; up[R + "pending/" + keyOf(name, p.slug)] = null; });
   if (!block && slug){ up[R + "projects/" + name + "/" + slug] = null; up[R + "submissions/" + name + "/" + slug] = null; up[R + "gallery/" + keyOf(name, slug)] = null; up[R + "pending/" + keyOf(name, slug)] = null; }
-  if (block){
+  if (block || wipe){
     up[R + "projects/" + name] = null; up[R + "submissions/" + name] = null;   /* wipes everything under this name, even projects missing from the lists */
     try{ const pn = (await db.ref(R + "pending").once("value")).val() || {}; Object.entries(pn).forEach(([k, v]) => { if (v && v.name === name) up[R + "pending/" + k] = null; }); }catch{}
     try{ const g = (await db.ref(R + "gallery").once("value")).val() || {}; Object.entries(g).forEach(([k, v]) => { if (v && v.name === name) up[R + "gallery/" + k] = null; }); }catch{}
-    up[R + "usernames/" + name] = null; up[R + "blocked/" + name] = true; items.forEach(p => { up[R + "users/" + p.uid] = null; }); }
+    up[R + "usernames/" + name] = null; if (block) up[R + "blocked/" + name] = true; if (uid) up[R + "users/" + uid] = null; items.forEach(p => { up[R + "users/" + p.uid] = null; }); }
   if (reportId) up[R + "reports/" + reportId] = null;
-  try{ await db.ref().update(up); toast(block ? "@" + name + " removed and blocked" : "Project removed"); }catch{ toast("Couldn't do that."); }
+  try{ await db.ref().update(up); toast(block ? "@" + name + " removed and blocked" : wipe ? "@" + name + " deleted" : "Project removed"); }catch{ toast("Couldn't do that."); }
 }
 
 /* ---- boot ---- */

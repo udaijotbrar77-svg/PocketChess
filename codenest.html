@@ -385,18 +385,18 @@ $("#amGo").addEventListener("click", async () => {
   try{
     if (amMode === "in"){
       try{ await auth.signInWithEmailAndPassword(emailOf(n), pw); $("#authModal").hidden = true; $("#amPass").value = ""; }
-      catch(e){ err.textContent = e && e.code === "auth/operation-not-allowed" ? "Password sign-in isn't switched on yet." : "Wrong username or password."; }
+      catch(e){ const c = (e && e.code) || ""; err.textContent = c === "auth/operation-not-allowed" ? "Password sign-in isn't switched on yet (Firebase → Authentication → Sign-in method → Email/Password → Save)." : (c === "auth/invalid-credential" || c === "auth/wrong-password" || c === "auth/user-not-found" || c === "auth/invalid-login-credentials") ? "Wrong username or password." : "Couldn't sign in (" + (c || "unknown") + ")."; }
       return;
     }
     if (RESERVED.includes(n)){ err.textContent = "That name is reserved. Try another."; return; }
     if ((await db.ref(R + "usernames/" + n).once("value")).exists()){ err.textContent = "Sorry, that name is taken."; return; }
     pendingSignup = true; let cred;
     try{ cred = await auth.createUserWithEmailAndPassword(emailOf(n), pw); }
-    catch(e){ pendingSignup = false; const c = e && e.code; err.textContent = c === "auth/email-already-in-use" ? "Sorry, that name is taken." : c === "auth/operation-not-allowed" ? "Password sign-up isn't switched on yet." : c === "auth/weak-password" ? "Pick a stronger password." : "Couldn't sign up. Try again."; return; }
+    catch(e){ pendingSignup = false; const c = e && e.code; err.textContent = c === "auth/email-already-in-use" ? "Sorry, that name is taken." : c === "auth/operation-not-allowed" ? "Password sign-up isn't switched on yet." : c === "auth/weak-password" ? "Pick a stronger password." : "Couldn't sign up (" + (c || "unknown") + ")."; return; }
     try{ await db.ref(R + "usernames/" + n).set(cred.user.uid); await db.ref(R + "users/" + cred.user.uid).set(n); }
-    catch{ try{ await cred.user.delete(); }catch{} pendingSignup = false; err.textContent = "That name isn't available. Try another."; return; }
+    catch(e2){ try{ await cred.user.delete(); }catch{} pendingSignup = false; err.textContent = "Couldn't save that username (" + ((e2 && e2.code) || "database blocked it") + "). If this keeps happening, the Firebase rules may not be published."; return; }
     pendingSignup = false; $("#authModal").hidden = true; $("#amPass").value = ""; user = cred.user; renderAuthUi(); await loadDash(); checkAdmin(); toast("Welcome, @" + n + "!");
-  }catch{ pendingSignup = false; err.textContent = "Something went wrong. Please try again."; }
+  }catch(e){ pendingSignup = false; err.textContent = "Something went wrong (" + ((e && (e.code || e.message)) || "unknown") + ")."; }
   finally{ $("#amGo").disabled = false; }
 });
 $("#btnOut").addEventListener("click", () => { if (dirty && !confirm("You have unsaved changes. Sign out anyway?")) return; auth.signOut(); });
@@ -418,7 +418,7 @@ async function loadDash(){
   try{
     const m = await db.ref(R + "users/" + user.uid).once("value"); myName = m.val() || null;
     if (myName){ const u = await db.ref(R + "usernames/" + myName).once("value"); if (u.val() !== user.uid){ await db.ref(R + "users/" + user.uid).remove().catch(() => {}); myName = null; } }
-  }catch{ toast("Couldn't load your account."); return; }
+  }catch(e){ toast("Couldn't load your account (" + ((e && e.code) || "database blocked it") + ")."); return; }
   if (!myName){ $("#claimBox").hidden = false; $("#claimErr").textContent = ""; $("#claimIn").value = ""; return; }
   showHome();
 }

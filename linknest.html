@@ -1,0 +1,591 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0F1115">
+<title>LinkNest · Your links, one page</title>
+<meta name="description" content="Make your own page of links in a minute. Free, with themes, click stats and a QR code.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{--bg:#0F1115;--text:#eceff6;--muted:#8c94ab;--line:rgba(255,255,255,.1);--glass:rgba(255,255,255,.05);--a1:#a855f7;--a2:#22d3ee;--danger:#ff5c7a;--ok:#34d399}
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  [hidden]{display:none!important}
+  html,body{min-height:100%}
+  body{background:var(--bg);color:var(--text);font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.5;
+    background-image:radial-gradient(700px 420px at 85% -5%,rgba(168,85,247,.2),transparent 65%),radial-gradient(600px 380px at 5% 6%,rgba(34,211,238,.12),transparent 65%);background-repeat:no-repeat}
+  h1,h2,h3,.hd{font-family:"Space Grotesk",Inter,sans-serif}
+  a{color:inherit}
+  button{font:inherit;color:inherit;cursor:pointer;border:none;background:none}
+  :focus-visible{outline:2px solid var(--a2);outline-offset:2px}
+  .wrap{max-width:1120px;margin:0 auto;padding:0 18px}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:10px 18px;border-radius:12px;font-weight:600;font-size:.92rem;border:1px solid var(--line);background:var(--glass);text-decoration:none;transition:all .15s}
+  .btn:hover{border-color:rgba(255,255,255,.3)}
+  .btn.primary{border:none;color:#0b0b14;background:linear-gradient(95deg,var(--a1),var(--a2))}
+  .btn.primary:hover{filter:brightness(1.1);box-shadow:0 8px 26px rgba(168,85,247,.4)}
+  .btn.danger{color:var(--danger);border-color:rgba(255,92,122,.5)}
+  .btn.sm{padding:6px 12px;font-size:.8rem;border-radius:10px}
+  .btn:disabled{opacity:.5;cursor:not-allowed}
+  input[type=text],input[type=url],textarea{width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:#0e1117;color:var(--text);font:inherit;font-size:.94rem;outline:none}
+  input:focus,textarea:focus{border-color:var(--a2)}
+  textarea{resize:vertical;min-height:70px}
+  label.f{display:grid;gap:6px;font-size:.82rem;color:var(--muted)}
+  .err{color:var(--danger);font-size:.85rem;min-height:1.2em}
+  .ok{color:var(--ok)}
+  .toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,30px);opacity:0;pointer-events:none;z-index:500;padding:11px 20px;border-radius:12px;background:#171a26;border:1px solid var(--a2);transition:all .25s;max-width:90vw;text-align:center}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+
+  /* header */
+  header.top{position:sticky;top:0;z-index:30;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);background:rgba(15,17,21,.72);border-bottom:1px solid var(--line)}
+  .nav{display:flex;align-items:center;gap:12px;height:64px}
+  .logo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:1.2rem;text-decoration:none;font-family:"Space Grotesk",sans-serif}
+  .logo i{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;font-style:normal;background:linear-gradient(135deg,var(--a1),var(--a2));color:#0b0b14}
+  .sp{flex:1}
+  .chip{display:flex;align-items:center;gap:8px;padding:4px 12px 4px 4px;border-radius:999px;border:1px solid var(--line);background:var(--glass);font-size:.85rem;max-width:200px}
+  .chip img{width:28px;height:28px;border-radius:50%}
+  .chip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+  /* landing */
+  .hero{text-align:center;padding:70px 0 30px}
+  .eyebrow{display:inline-block;padding:5px 14px;border-radius:999px;font-size:.78rem;letter-spacing:.14em;text-transform:uppercase;color:var(--a2);border:1px solid rgba(34,211,238,.35);background:rgba(34,211,238,.08)}
+  .hero h1{font-size:clamp(2.4rem,7vw,4.4rem);line-height:1.04;letter-spacing:-.03em;margin:18px 0 14px}
+  .grad{background:linear-gradient(95deg,var(--a1),var(--a2));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .hero p{color:var(--muted);max-width:520px;margin:0 auto 26px;font-size:1.08rem}
+  .cta{padding:14px 28px;font-size:1.05rem;border-radius:14px}
+  .look{display:flex;gap:8px;justify-content:center;margin-top:26px;flex-wrap:wrap}
+  .look input{width:min(260px,100%)}
+  .feats{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px;padding:30px 0 60px}
+  .feat{padding:20px;border-radius:18px;border:1px solid var(--line);background:var(--glass)}
+  .feat b{font-family:"Space Grotesk",sans-serif;display:block;margin:6px 0 2px}
+  .feat span{color:var(--muted);font-size:.9rem}
+  .feat .ic{font-size:1.6rem}
+
+  /* dashboard */
+  .dash{padding:26px 0 90px}
+  .claim{max-width:520px;margin:30px auto;padding:26px;border-radius:20px;border:1px solid var(--line);background:var(--glass);display:grid;gap:14px}
+  .claim h2{font-size:1.5rem}
+  .claim p{color:var(--muted);font-size:.92rem}
+  .urlrow{display:flex;align-items:center;border:1px solid var(--line);border-radius:10px;background:#0e1117;overflow:hidden}
+  .urlrow span{padding:0 0 0 12px;color:var(--muted);font-size:.85rem;white-space:nowrap}
+  .urlrow input{border:none;background:none;border-radius:0}
+  .cols{display:grid;grid-template-columns:1fr 360px;gap:24px;align-items:start}
+  @media (max-width:900px){.cols{grid-template-columns:1fr}}
+  .stack{display:grid;gap:16px}
+  .card{padding:20px;border-radius:18px;border:1px solid var(--line);background:var(--glass);display:grid;gap:14px}
+  .card h3{font-size:1.05rem}
+  .two{display:grid;grid-template-columns:90px 1fr;gap:12px}
+  .themes{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px}
+  .th{height:56px;border-radius:12px;border:2px solid transparent;font-size:.72rem;font-weight:600;color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.6);display:grid;place-items:end start;padding:6px 8px}
+  .th.on{border-color:#fff;box-shadow:0 0 0 3px rgba(255,255,255,.18)}
+  .lrow{display:grid;grid-template-columns:46px 1fr 1fr auto;gap:8px;align-items:center;padding:10px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.03)}
+  .lrow .acts{display:flex;gap:4px;align-items:center}
+  .lrow .acts button{width:30px;height:30px;border-radius:8px;border:1px solid var(--line);background:var(--glass);font-size:.8rem}
+  .lrow .acts button:hover{border-color:var(--a2)}
+  .lrow .acts .x:hover{border-color:var(--danger);color:var(--danger)}
+  .lrow .badge{grid-column:1/-1;font-size:.72rem;color:var(--muted)}
+  @media (max-width:560px){.lrow{grid-template-columns:44px 1fr;}.lrow .acts{grid-column:1/-1;justify-content:flex-end}}
+  .share{display:flex;gap:8px;flex-wrap:wrap}
+  .share input{flex:1;min-width:200px}
+  .qr{display:grid;place-items:center;padding:14px;background:#fff;border-radius:14px;width:fit-content}
+  .stats{display:flex;gap:12px}
+  .stat{flex:1;padding:12px;border-radius:14px;border:1px solid var(--line);text-align:center}
+  .stat b{display:block;font-family:"Space Grotesk",sans-serif;font-size:1.5rem}
+  .stat small{color:var(--muted);font-size:.72rem;letter-spacing:.1em;text-transform:uppercase}
+  .savebar{position:fixed;left:0;right:0;bottom:0;z-index:40;padding:12px 18px;background:rgba(15,17,21,.9);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid var(--line)}
+  .savebar .wrap{display:flex;align-items:center;gap:12px;justify-content:flex-end}
+  .savemsg{font-size:.85rem;color:var(--muted)}
+  .preview{position:sticky;top:84px}
+  .phone{width:100%;max-width:340px;margin:0 auto;aspect-ratio:9/17;border-radius:34px;border:8px solid #1b1f2b;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.5);position:relative}
+  .phone .lp{position:absolute;inset:0;overflow:auto}
+  .pv-cap{text-align:center;color:var(--muted);font-size:.8rem;margin-bottom:10px}
+
+  /* link page (shared by preview and public view) */
+  .lp{--fg:#fff;--mut:#aab;--btn:rgba(255,255,255,.08);--btnfg:#fff;--bd:rgba(255,255,255,.3);color:var(--fg);font-family:Inter,system-ui,sans-serif}
+  .lp-inner{max-width:520px;margin:0 auto;padding:44px 20px 40px;text-align:center;display:grid;gap:10px;justify-items:center}
+  .lp-av{width:92px;height:92px;border-radius:50%;display:grid;place-items:center;font-size:2.6rem;background:rgba(255,255,255,.12);border:2px solid var(--bd);overflow:hidden}
+  .lp-av img{width:100%;height:100%;object-fit:cover}
+  .lp h1{font-family:"Space Grotesk",sans-serif;font-size:1.5rem;margin-top:6px}
+  .lp-bio{color:var(--mut);font-size:.95rem;max-width:380px;white-space:pre-line}
+  .lp-links{display:grid;gap:12px;width:100%;margin-top:14px}
+  .lp-btn{display:flex;align-items:center;gap:12px;padding:15px 18px;border-radius:16px;text-decoration:none;font-weight:600;color:var(--btnfg);background:var(--btn);border:1px solid var(--bd);transition:transform .15s,filter .15s}
+  .lp-btn:hover{transform:translateY(-2px);filter:brightness(1.12)}
+  .lp-btn .e{font-size:1.2rem;min-width:1.4rem}
+  .lp-btn .t{flex:1;text-align:left;overflow:hidden;text-overflow:ellipsis}
+  .lp-btn .go{opacity:.6}
+  .lp-empty{color:var(--mut);font-size:.9rem;padding:18px;border:1px dashed var(--bd);border-radius:14px;width:100%}
+  .lp-foot{margin-top:26px;font-size:.78rem;color:var(--mut);display:flex;gap:14px;justify-content:center;flex-wrap:wrap}
+  .lp-foot a,.lp-foot button{color:var(--mut);text-decoration:underline;font-size:.78rem}
+  #view-public{min-height:100vh}
+  .nf{min-height:100vh;display:grid;place-items:center;text-align:center;padding:24px}
+  .nf h1{font-size:2.4rem;margin-bottom:8px}
+  .nf p{color:var(--muted);margin-bottom:18px}
+
+  /* admin */
+  .adm{margin-top:30px;border:1px solid #fbbf24;border-radius:18px;padding:20px;background:rgba(251,191,36,.05);display:grid;gap:14px}
+  .adm h3{color:#fbbf24;letter-spacing:.08em}
+  .arow{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);flex-wrap:wrap}
+  .arow .m{flex:1;min-width:160px;font-size:.88rem}
+  .arow .m small{color:var(--muted);display:block}
+  @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+
+<!-- ========== PUBLIC PAGE VIEW (?u=name) ========== -->
+<div id="view-public" hidden>
+  <div class="lp" id="pubCard" style="min-height:100vh"></div>
+</div>
+
+<!-- ========== MAIN APP ========== -->
+<div id="view-main" hidden>
+  <header class="top">
+    <div class="wrap nav">
+      <a class="logo" href="?" id="logo"><i>L</i><span id="brand">LinkNest</span></a>
+      <span class="sp"></span>
+      <div class="chip" id="userChip" hidden><img id="uImg" alt=""><span id="uName"></span></div>
+      <button class="btn sm" id="btnOut" hidden>Sign out</button>
+      <button class="btn sm primary" id="btnIn">Sign in</button>
+    </div>
+  </header>
+
+  <!-- landing (signed out) -->
+  <main class="wrap" id="landing">
+    <section class="hero">
+      <span class="eyebrow">Free · Takes a minute</span>
+      <h1>Your links.<br><span class="grad">One page.</span></h1>
+      <p>Put everything you make, play and share in one clean page. Pick a theme, get a short link and a QR code, and see which links get clicked.</p>
+      <button class="btn primary cta" id="btnCta">Create your page with Google</button>
+      <div class="look">
+        <input type="text" id="lookIn" placeholder="Look up a page, e.g. sam" aria-label="Username to look up" maxlength="20">
+        <button class="btn" id="lookBtn">Open</button>
+      </div>
+    </section>
+    <section class="feats">
+      <div class="feat"><div class="ic">🎨</div><b>Themes</b><span>Seven looks, from neon to clean light.</span></div>
+      <div class="feat"><div class="ic">📊</div><b>Click stats</b><span>See views and how many times each link is clicked.</span></div>
+      <div class="feat"><div class="ic">📱</div><b>Share anywhere</b><span>A short link and a QR code that works on any phone.</span></div>
+      <div class="feat"><div class="ic">🛡️</div><b>Safe</b><span>Only web links are allowed, and anyone can report a page.</span></div>
+    </section>
+  </main>
+
+  <!-- dashboard (signed in) -->
+  <main class="wrap dash" id="dash" hidden>
+    <!-- step 1: claim name -->
+    <section class="claim" id="claimBox" hidden>
+      <h2 class="hd">Pick your username</h2>
+      <p>This becomes your link. Use 3 to 20 letters, numbers or underscores.</p>
+      <div class="urlrow"><span id="claimPre">?u=</span><input type="text" id="claimIn" maxlength="20" autocomplete="off" autocapitalize="none" spellcheck="false" aria-label="Username"></div>
+      <div class="err" id="claimErr"></div>
+      <button class="btn primary" id="claimBtn">Claim it</button>
+    </section>
+
+    <!-- step 2: editor -->
+    <div class="cols" id="editor" hidden>
+      <div class="stack">
+        <section class="card">
+          <h3 class="hd">Profile</h3>
+          <div class="two">
+            <label class="f">Emoji<input type="text" id="fEmoji" maxlength="4" aria-label="Emoji avatar"></label>
+            <label class="f">Display name<input type="text" id="fDisplay" maxlength="40"></label>
+          </div>
+          <label class="f">Bio<textarea id="fBio" maxlength="200" placeholder="A line about you"></textarea></label>
+          <label class="f">Profile picture link (optional, https only)<input type="url" id="fImg" placeholder="https://..."></label>
+        </section>
+
+        <section class="card">
+          <h3 class="hd">Theme</h3>
+          <div class="themes" id="themes"></div>
+        </section>
+
+        <section class="card">
+          <h3 class="hd">Links <small style="color:var(--muted);font-weight:400">(up to 30)</small></h3>
+          <div id="linksBox" class="stack" style="gap:10px"></div>
+          <div class="err" id="linkErr"></div>
+          <button class="btn" id="addLink">+ Add link</button>
+        </section>
+
+        <section class="card">
+          <h3 class="hd">Share</h3>
+          <div class="share">
+            <input type="text" id="shareUrl" readonly aria-label="Your link">
+            <button class="btn" id="copyBtn">Copy</button>
+            <a class="btn" id="openBtn" target="_blank" rel="noopener">Open</a>
+            <button class="btn" id="qrBtn">QR code</button>
+          </div>
+          <div class="qr" id="qrBox" hidden></div>
+        </section>
+
+        <section class="card">
+          <h3 class="hd">Stats</h3>
+          <div class="stats">
+            <div class="stat"><b id="sViews">0</b><small>Views</small></div>
+            <div class="stat"><b id="sClicks">0</b><small>Clicks</small></div>
+          </div>
+        </section>
+
+        <section class="card">
+          <h3 class="hd">Danger zone</h3>
+          <p style="color:var(--muted);font-size:.9rem">Deleting your page frees your username. This can't be undone.</p>
+          <button class="btn danger" id="delBtn" style="width:fit-content">Delete my page</button>
+        </section>
+      </div>
+
+      <aside class="preview">
+        <div class="pv-cap">Live preview</div>
+        <div class="phone"><div class="lp" id="pvCard"></div></div>
+      </aside>
+    </div>
+
+    <!-- admin -->
+    <section class="adm" id="adm" hidden>
+      <h3 class="hd">⚡ ADMIN</h3>
+      <div>
+        <b>Reports</b>
+        <div class="stack" id="repList" style="gap:8px;margin-top:8px"></div>
+      </div>
+      <div>
+        <b>All pages</b>
+        <div class="stack" id="pageList" style="gap:8px;margin-top:8px"></div>
+      </div>
+    </section>
+  </main>
+
+  <div class="savebar" id="savebar" hidden>
+    <div class="wrap"><span class="savemsg" id="saveMsg"></span><button class="btn primary" id="saveBtn">Save changes</button></div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+(() => {
+"use strict";
+/* =====================================================================
+   EDIT HERE: site name + Firebase settings.
+   Nobody's password or admin list is in this file. Who can edit what
+   is decided by your Firebase rules (see firebase-rules.json).
+   ===================================================================== */
+const APP_NAME = "LinkNest";
+const FB = {
+  apiKey:"AIzaSyDIaSYKWdINuh_-cWhUiGfRtf01jGYTPMk",
+  authDomain:"selective-tests.firebaseapp.com",
+  databaseURL:"https://selective-tests-default-rtdb.firebaseio.com",
+  projectId:"selective-tests"
+};
+
+const R = "linknest/";
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const RESERVED = ["admin","linknest","login","logout","home","null","undefined","api","www","about","help","support","root"];
+const NAME_RE = /^[a-z0-9_]{3,20}$/;
+
+const THEMES = {
+  neon:{ n:"Neon", bg:"radial-gradient(600px 420px at 85% -10%,rgba(168,85,247,.4),transparent 60%),radial-gradient(500px 400px at 0% 0%,rgba(34,211,238,.28),transparent 60%),#0F1115", fg:"#f2f4fb", mut:"#9aa1bb", btn:"rgba(255,255,255,.07)", btnfg:"#f2f4fb", bd:"rgba(168,85,247,.6)" },
+  sunset:{ n:"Sunset", bg:"linear-gradient(160deg,#2b1055,#7a1c4b 55%,#ff7a45)", fg:"#fff", mut:"#ffd9c8", btn:"rgba(255,255,255,.16)", btnfg:"#fff", bd:"rgba(255,255,255,.4)" },
+  ocean:{ n:"Ocean", bg:"linear-gradient(160deg,#052a4a,#0b6e8c 60%,#27d3b1)", fg:"#fff", mut:"#cdeff0", btn:"rgba(255,255,255,.15)", btnfg:"#fff", bd:"rgba(255,255,255,.4)" },
+  aurora:{ n:"Aurora", bg:"radial-gradient(500px 400px at 20% 0%,rgba(52,211,153,.45),transparent 60%),radial-gradient(500px 400px at 90% 20%,rgba(167,139,250,.45),transparent 60%),#0b1020", fg:"#f2f6ff", mut:"#a9b4d6", btn:"rgba(255,255,255,.08)", btnfg:"#f2f6ff", bd:"rgba(52,211,153,.55)" },
+  matrix:{ n:"Matrix", bg:"#020a04", fg:"#7CFF9B", mut:"#3fae5c", btn:"rgba(0,255,100,.06)", btnfg:"#7CFF9B", bd:"rgba(0,255,100,.5)" },
+  mono:{ n:"Mono", bg:"#0b0b0b", fg:"#fff", mut:"#999", btn:"transparent", btnfg:"#fff", bd:"rgba(255,255,255,.7)" },
+  light:{ n:"Light", bg:"#f4f5fa", fg:"#14161f", mut:"#666d85", btn:"#fff", btnfg:"#14161f", bd:"rgba(20,22,31,.14)" }
+};
+
+/* ---------- helpers ---------- */
+function toast(m){ const t = $("#toast"); t.textContent = m; t.classList.add("show"); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove("show"), 2600); }
+function safeUrl(u){
+  u = String(u || "").trim(); if (!u) return "";
+  if (!/^[a-z][a-z0-9+.-]*:/i.test(u)) u = "https://" + u;
+  try{ const x = new URL(u); return (x.protocol === "http:" || x.protocol === "https:") ? x.href : ""; }catch{ return ""; }
+}
+const isHttps = u => { try{ return new URL(u).protocol === "https:"; }catch{ return false; } };
+const toArr = v => Array.isArray(v) ? v.filter(Boolean) : Object.values(v || {});
+const rid = () => Math.random().toString(36).slice(2, 8);
+const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; };
+const clean = o => JSON.parse(JSON.stringify(o));
+
+/* ---------- link page renderer (preview + public) ---------- */
+function renderCard(root, d, opt = {}){
+  const t = THEMES[d.theme] || THEMES.neon;
+  root.style.background = t.bg;
+  root.style.setProperty("--fg", t.fg); root.style.setProperty("--mut", t.mut); root.style.setProperty("--btn", t.btn);
+  root.style.setProperty("--btnfg", t.btnfg); root.style.setProperty("--bd", t.bd);
+  root.innerHTML = "";
+  const inner = el("div", "lp-inner");
+  const av = el("div", "lp-av");
+  if (isHttps(d.img)){ const im = new Image(); im.alt = ""; im.referrerPolicy = "no-referrer"; im.onerror = () => { av.textContent = d.emoji || "😎"; }; im.src = d.img; av.appendChild(im); }
+  else av.textContent = d.emoji || "😎";
+  inner.appendChild(av);
+  inner.appendChild(el("h1", "", d.display || "Your name"));
+  if (d.bio) inner.appendChild(el("p", "lp-bio", d.bio));
+  const list = el("div", "lp-links"); let n = 0;
+  toArr(d.links).forEach(l => {
+    const u = safeUrl(l.u); if (!u || !l.t) return; n++;
+    const a = el("a", "lp-btn"); a.href = u; a.target = "_blank"; a.rel = "noopener noreferrer";
+    a.appendChild(el("span", "e", l.e || "🔗")); a.appendChild(el("span", "t", l.t)); a.appendChild(el("span", "go", "↗"));
+    if (opt.track) a.addEventListener("click", () => countClick(opt.name, l.id));
+    else a.addEventListener("click", e => e.preventDefault());
+    list.appendChild(a);
+  });
+  if (!n) list.appendChild(el("div", "lp-empty", opt.track ? "No links here yet." : "Your links will show up here."));
+  inner.appendChild(list);
+  if (opt.foot){
+    const f = el("div", "lp-foot");
+    const made = el("a", "", "Made with " + APP_NAME); made.href = location.pathname; f.appendChild(made);
+    const rep = el("button", "", "Report"); rep.type = "button"; rep.addEventListener("click", () => reportPage(opt.name)); f.appendChild(rep);
+    inner.appendChild(f);
+  }
+  root.appendChild(inner);
+}
+
+/* ---------- Firebase ---------- */
+let db = null, auth = null, user = null, isAdmin = false;
+function fbOk(){ return typeof firebase !== "undefined" && !!FB.apiKey; }
+function initFirebase(){
+  if (!fbOk()) return false;
+  try{ firebase.initializeApp(FB); db = firebase.database(); auth = firebase.auth(); return true; }catch{ return false; }
+}
+const inc = () => firebase.database.ServerValue.increment(1);
+const stamp = () => firebase.database.ServerValue.TIMESTAMP;
+function countClick(name, id){ try{ db.ref(R + "clicks/" + name + "/" + id).set(inc()).catch(() => {}); }catch{} }
+function reportPage(name){
+  const reason = prompt("What's wrong with this page? (short reason)"); if (reason === null) return;
+  const r = reason.trim().slice(0, 200) || "No reason given";
+  db.ref(R + "reports").push({ name, reason:r, t:stamp() }).then(() => toast("Thanks, we'll take a look."), () => toast("Couldn't send the report right now."));
+}
+
+/* ======================= PUBLIC VIEW ======================= */
+async function showPublic(name){
+  $("#view-public").hidden = false;
+  const root = $("#pubCard");
+  const notFound = msg => {
+    root.style.background = "#0F1115"; root.innerHTML = "";
+    const w = el("div", "nf"), b = el("div");
+    b.appendChild(el("h1", "hd", "Page not found")); b.appendChild(el("p", "", msg));
+    const a = el("a", "btn primary", "Make your own on " + APP_NAME); a.href = location.pathname; b.appendChild(a); w.appendChild(b); root.appendChild(w);
+  };
+  if (!NAME_RE.test(name)) return notFound("That isn't a valid username.");
+  if (!db) return notFound("Couldn't connect right now. Try again in a moment.");
+  let snap;
+  try{ snap = await db.ref(R + "pages/" + name).once("value"); }catch{ return notFound("Couldn't load this page."); }
+  if (!snap.exists()) return notFound("There's no page called “" + name + "”.");
+  const d = snap.val();
+  document.title = (d.display || name) + " · " + APP_NAME;
+  document.body.style.background = (THEMES[d.theme] || THEMES.neon).bg;
+  renderCard(root, d, { track:true, name, foot:true });
+  try{ const k = "ln_v_" + name; if (!sessionStorage.getItem(k)){ sessionStorage.setItem(k, "1"); db.ref(R + "views/" + name).set(inc()).catch(() => {}); } }catch{}
+}
+
+/* ======================= MAIN APP ======================= */
+let myName = null, draft = null, dirty = false, clicks = {}, listeners = [], adminListeners = [];
+function listen(ref, fn, bucket){ ref.on("value", fn); bucket.push(() => ref.off("value", fn)); }
+function stopListeners(bucket){ bucket.splice(0).forEach(f => { try{ f(); }catch{} }); }
+
+function renderAuthUi(){
+  $("#btnIn").hidden = !!user; $("#btnOut").hidden = !user; $("#userChip").hidden = !user;
+  if (user){ $("#uName").textContent = user.displayName || user.email || "Signed in"; $("#uImg").src = user.photoURL || ""; $("#uImg").hidden = !user.photoURL; }
+  $("#landing").hidden = !!user; $("#dash").hidden = !user;
+}
+function signIn(){
+  if (!auth){ toast("Sign-in isn't available right now."); return; }
+  auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(() => toast("Sign-in was cancelled or failed."));
+}
+$("#btnIn").addEventListener("click", signIn);
+$("#btnCta").addEventListener("click", signIn);
+$("#btnOut").addEventListener("click", () => { if (dirty && !confirm("You have unsaved changes. Sign out anyway?")) return; auth.signOut(); });
+$("#lookBtn").addEventListener("click", lookup);
+$("#lookIn").addEventListener("keydown", e => { if (e.key === "Enter") lookup(); });
+function lookup(){ const n = $("#lookIn").value.trim().toLowerCase().replace(/^@/, ""); if (!NAME_RE.test(n)){ toast("Enter a valid username (3 to 20 letters, numbers or _)."); return; } location.search = "?u=" + n; }
+
+function bootMain(){
+  $("#view-main").hidden = false; $("#brand").textContent = APP_NAME; $("#claimPre").textContent = location.pathname.split("/").pop() + "?u=";
+  renderAuthUi();
+  if (!auth){ toast("Couldn't connect to the service. Check your connection and refresh."); return; }
+  auth.onAuthStateChanged(async u => {
+    user = u; isAdmin = false; renderAuthUi(); stopListeners(listeners); stopListeners(adminListeners);
+    $("#adm").hidden = true; $("#editor").hidden = true; $("#claimBox").hidden = true; $("#savebar").hidden = true;
+    if (!u){ myName = null; draft = null; dirty = false; return; }
+    await loadDash(); checkAdmin();
+  });
+}
+async function checkAdmin(){
+  try{ await db.ref(R + "adminping").set(stamp()); isAdmin = true; }catch{ isAdmin = false; }
+  if (isAdmin) setupAdmin();
+}
+
+/* ---- load dashboard ---- */
+async function loadDash(){
+  try{
+    const m = await db.ref(R + "users/" + user.uid).once("value"); myName = m.val() || null;
+    if (myName){
+      const p = await db.ref(R + "pages/" + myName).once("value");
+      if (!p.exists()){ await db.ref(R + "users/" + user.uid).remove().catch(() => {}); myName = null; }
+      else { draft = p.val(); draft.links = toArr(draft.links).map(l => ({ id:l.id || rid(), t:l.t || "", u:l.u || "", e:l.e || "" })); }
+    }
+  }catch{ toast("Couldn't load your page."); return; }
+  if (myName) showEditor(); else showClaim();
+}
+
+/* ---- claim a username ---- */
+function showClaim(){ $("#claimBox").hidden = false; $("#editor").hidden = true; $("#savebar").hidden = true; $("#claimErr").textContent = ""; $("#claimIn").value = ""; }
+$("#claimIn").addEventListener("input", e => { e.target.value = e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, ""); });
+$("#claimIn").addEventListener("keydown", e => { if (e.key === "Enter") $("#claimBtn").click(); });
+$("#claimBtn").addEventListener("click", async () => {
+  const n = $("#claimIn").value.trim().toLowerCase(), err = $("#claimErr"); err.textContent = "";
+  if (!NAME_RE.test(n)){ err.textContent = "Use 3 to 20 letters, numbers or underscores."; return; }
+  if (RESERVED.includes(n)){ err.textContent = "That name is reserved. Try another."; return; }
+  $("#claimBtn").disabled = true;
+  try{
+    const ex = await db.ref(R + "usernames/" + n).once("value");
+    if (ex.exists()){ err.textContent = "Sorry, that name is taken."; return; }
+    try{ await db.ref(R + "usernames/" + n).set(user.uid); }catch{ err.textContent = "That name isn't available. Try another."; return; }
+    await db.ref(R + "users/" + user.uid).set(n);
+    const page = clean({ display:(user.displayName || n).slice(0, 40), bio:"", emoji:"😎", img:"", theme:"neon", links:[], created:stamp(), updated:stamp() });
+    await db.ref(R + "pages/" + n).set(page);
+    myName = n; draft = { display:page.display, bio:"", emoji:"😎", img:"", theme:"neon", links:[] };
+    $("#claimBox").hidden = true; showEditor(); toast("Your page is live. Add some links!");
+  }catch{ err.textContent = "Something went wrong. Please try again."; }
+  finally{ $("#claimBtn").disabled = false; }
+});
+
+/* ---- editor ---- */
+function pageUrl(){ return location.origin + location.pathname + "?u=" + myName; }
+function markDirty(){ dirty = true; $("#saveMsg").textContent = "Unsaved changes"; $("#saveMsg").classList.remove("ok"); }
+function renderPreview(){ renderCard($("#pvCard"), draft, { track:false, foot:false }); }
+
+function showEditor(){
+  $("#editor").hidden = false; $("#savebar").hidden = false; $("#claimBox").hidden = true; dirty = false; $("#saveMsg").textContent = "";
+  $("#fDisplay").value = draft.display || ""; $("#fBio").value = draft.bio || ""; $("#fEmoji").value = draft.emoji || ""; $("#fImg").value = draft.img || "";
+  $("#shareUrl").value = pageUrl(); $("#openBtn").href = pageUrl(); $("#qrBox").hidden = true; $("#qrBox").innerHTML = "";
+  buildThemes(); renderLinks(); renderPreview();
+  clicks = {}; stopListeners(listeners);
+  listen(db.ref(R + "clicks/" + myName), s => { clicks = s.val() || {}; updateStats(); }, listeners);
+  listen(db.ref(R + "views/" + myName), s => { $("#sViews").textContent = (s.val() || 0).toLocaleString(); }, listeners);
+}
+function updateStats(){
+  $("#sClicks").textContent = Object.values(clicks).reduce((a, b) => a + (+b || 0), 0).toLocaleString();
+  $$("#linksBox .badge").forEach(b => { b.textContent = (clicks[b.dataset.id] || 0) + " clicks"; });
+}
+function bind(id, key){ $(id).addEventListener("input", e => { draft[key] = e.target.value; markDirty(); renderPreview(); }); }
+bind("#fDisplay", "display"); bind("#fBio", "bio"); bind("#fEmoji", "emoji"); bind("#fImg", "img");
+
+function buildThemes(){
+  const box = $("#themes"); box.innerHTML = "";
+  Object.entries(THEMES).forEach(([k, t]) => {
+    const b = el("button", "th" + (draft.theme === k ? " on" : ""), t.n); b.type = "button"; b.style.background = t.bg; b.style.color = t.fg === "#14161f" ? "#14161f" : "#fff"; b.style.textShadow = t.fg === "#14161f" ? "none" : "";
+    b.addEventListener("click", () => { draft.theme = k; markDirty(); buildThemes(); renderPreview(); }); box.appendChild(b);
+  });
+}
+function renderLinks(){
+  const box = $("#linksBox"); box.innerHTML = "";
+  draft.links.forEach((l, i) => {
+    const row = el("div", "lrow");
+    const e = el("input"); e.type = "text"; e.maxLength = 4; e.value = l.e; e.placeholder = "🔗"; e.setAttribute("aria-label", "Link emoji");
+    const t = el("input"); t.type = "text"; t.maxLength = 40; t.value = l.t; t.placeholder = "Title"; t.setAttribute("aria-label", "Link title");
+    const u = el("input"); u.type = "text"; u.maxLength = 300; u.value = l.u; u.placeholder = "https://..."; u.setAttribute("aria-label", "Link address");
+    [[e, "e"], [t, "t"], [u, "u"]].forEach(([inp, k]) => inp.addEventListener("input", () => { l[k] = inp.value; markDirty(); renderPreview(); }));
+    const acts = el("div", "acts");
+    const up = el("button", "", "▲"), dn = el("button", "", "▼"), x = el("button", "x", "✕");
+    [up, dn, x].forEach(b => b.type = "button"); up.title = "Move up"; dn.title = "Move down"; x.title = "Remove"; up.disabled = i === 0; dn.disabled = i === draft.links.length - 1;
+    up.addEventListener("click", () => { [draft.links[i - 1], draft.links[i]] = [draft.links[i], draft.links[i - 1]]; markDirty(); renderLinks(); renderPreview(); });
+    dn.addEventListener("click", () => { [draft.links[i + 1], draft.links[i]] = [draft.links[i], draft.links[i + 1]]; markDirty(); renderLinks(); renderPreview(); });
+    x.addEventListener("click", () => { draft.links.splice(i, 1); markDirty(); renderLinks(); renderPreview(); });
+    acts.append(up, dn, x);
+    const badge = el("div", "badge", (clicks[l.id] || 0) + " clicks"); badge.dataset.id = l.id;
+    row.append(e, t, u, acts, badge); box.appendChild(row);
+  });
+  $("#addLink").disabled = draft.links.length >= 30;
+}
+$("#addLink").addEventListener("click", () => { if (draft.links.length >= 30) return; draft.links.push({ id:rid(), t:"", u:"", e:"" }); markDirty(); renderLinks(); renderPreview(); const r = $$("#linksBox .lrow"); const last = r[r.length - 1]; if (last) last.querySelectorAll("input")[1].focus(); });
+
+$("#copyBtn").addEventListener("click", async () => {
+  try{ await navigator.clipboard.writeText(pageUrl()); toast("Link copied"); }
+  catch{ $("#shareUrl").select(); try{ document.execCommand("copy"); toast("Link copied"); }catch{ toast("Press and hold to copy the link"); } }
+});
+$("#qrBtn").addEventListener("click", () => {
+  const box = $("#qrBox"); if (!box.hidden){ box.hidden = true; return; }
+  box.hidden = false; box.innerHTML = "";
+  if (typeof QRCode === "undefined"){ box.textContent = "QR code couldn't load right now."; return; }
+  new QRCode(box, { text:pageUrl(), width:180, height:180, correctLevel:QRCode.CorrectLevel.M });
+});
+
+$("#saveBtn").addEventListener("click", async () => {
+  const err = $("#linkErr"); err.textContent = "";
+  const display = (draft.display || "").trim();
+  if (!display){ err.textContent = "Add a display name first."; return; }
+  const links = []; let bad = "";
+  draft.links.forEach((l, i) => {
+    const t = (l.t || "").trim(), uRaw = (l.u || "").trim();
+    if (!t && !uRaw) return;
+    if (!t){ bad = "Link " + (i + 1) + " needs a title."; return; }
+    const u = safeUrl(uRaw); if (!u){ bad = "Link " + (i + 1) + " needs a valid web address."; return; }
+    links.push({ id:l.id, t:t.slice(0, 40), u:u.slice(0, 300), e:(l.e || "").trim().slice(0, 4) });
+  });
+  if (bad){ err.textContent = bad; return; }
+  let img = (draft.img || "").trim(); if (img && !isHttps(img)){ err.textContent = "The profile picture link must start with https://"; return; }
+  const out = clean({ display:display.slice(0, 40), bio:(draft.bio || "").slice(0, 200), emoji:(draft.emoji || "").trim().slice(0, 4), img, theme:THEMES[draft.theme] ? draft.theme : "neon", links, updated:stamp() });
+  $("#saveBtn").disabled = true; $("#saveMsg").textContent = "Saving…";
+  try{
+    await db.ref(R + "pages/" + myName).update(out);
+    if (!links.length) await db.ref(R + "pages/" + myName + "/links").remove();
+    draft.display = out.display; draft.links = links; dirty = false; $("#saveMsg").textContent = "Saved ✓"; $("#saveMsg").classList.add("ok"); renderLinks(); renderPreview();
+  }catch{ $("#saveMsg").textContent = "Couldn't save. Are you still signed in?"; $("#saveMsg").classList.remove("ok"); }
+  finally{ $("#saveBtn").disabled = false; }
+});
+addEventListener("beforeunload", e => { if (dirty){ e.preventDefault(); e.returnValue = ""; } });
+
+$("#delBtn").addEventListener("click", async () => {
+  if (!confirm("Delete your page and free the username “" + myName + "”? This can't be undone.")) return;
+  try{
+    await db.ref().update({ [R + "pages/" + myName]:null, [R + "usernames/" + myName]:null, [R + "users/" + user.uid]:null });
+    stopListeners(listeners); myName = null; draft = null; dirty = false; $("#editor").hidden = true; $("#savebar").hidden = true; showClaim(); toast("Page deleted");
+  }catch{ toast("Couldn't delete right now."); }
+});
+
+/* ---- admin ---- */
+function setupAdmin(){
+  $("#adm").hidden = false;
+  listen(db.ref(R + "reports"), s => {
+    const box = $("#repList"); box.innerHTML = ""; const v = s.val() || {}; const ids = Object.keys(v);
+    if (!ids.length) box.appendChild(el("div", "", "No reports 🎉"));
+    ids.forEach(id => {
+      const r = v[id], row = el("div", "arow"), m = el("div", "m", "@" + r.name); m.appendChild(el("small", "", r.reason));
+      const open = el("a", "btn sm", "Open"); open.href = "?u=" + r.name; open.target = "_blank"; open.rel = "noopener";
+      const rm = el("button", "btn sm danger", "Remove + block"); rm.addEventListener("click", () => adminRemove(r.name, true, id));
+      const dis = el("button", "btn sm", "Dismiss"); dis.addEventListener("click", () => db.ref(R + "reports/" + id).remove());
+      row.append(m, open, rm, dis); box.appendChild(row);
+    });
+  }, adminListeners);
+  listen(db.ref(R + "pages"), s => {
+    const box = $("#pageList"); box.innerHTML = ""; const v = s.val() || {}; const names = Object.keys(v).sort();
+    if (!names.length) box.appendChild(el("div", "", "No pages yet."));
+    names.forEach(n => {
+      const p = v[n], row = el("div", "arow"), m = el("div", "m", "@" + n); m.appendChild(el("small", "", (p.display || "") + " · " + toArr(p.links).length + " links"));
+      const open = el("a", "btn sm", "Open"); open.href = "?u=" + n; open.target = "_blank"; open.rel = "noopener";
+      const rm = el("button", "btn sm danger", "Remove"); rm.addEventListener("click", () => adminRemove(n, false));
+      const bl = el("button", "btn sm danger", "Remove + block"); bl.addEventListener("click", () => adminRemove(n, true));
+      row.append(m, open, rm, bl); box.appendChild(row);
+    });
+  }, adminListeners);
+}
+async function adminRemove(name, block, reportId){
+  if (!confirm((block ? "Remove and block @" : "Remove @") + name + "?")) return;
+  const up = { [R + "pages/" + name]:null, [R + "usernames/" + name]:null };
+  if (block) up[R + "blocked/" + name] = true; if (reportId) up[R + "reports/" + reportId] = null;
+  try{ await db.ref().update(up); toast("@" + name + (block ? " removed and blocked" : " removed")); }catch{ toast("Couldn't do that."); }
+}
+
+/* ---- boot ---- */
+document.title = APP_NAME + " · Your links, one page";
+const ok = initFirebase();
+const q = new URLSearchParams(location.search).get("u");
+if (q !== null) showPublic(String(q).toLowerCase().replace(/^@/, "")); else bootMain();
+window.__ln = { get user(){ return user; }, get isAdmin(){ return isAdmin; } };
+})();
+</script>
+</body>
+</html>

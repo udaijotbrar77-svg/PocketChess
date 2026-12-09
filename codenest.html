@@ -582,6 +582,7 @@ async function approveItem(name, slug, uid){
   up[R + "gallery/" + keyOf(name, slug)] = d.listed ? { name, slug, title:d.title, t } : null;
   if (uid){ up[R + "mine/" + uid + "/" + slug + "/status"] = "approved"; up[R + "mine/" + uid + "/" + slug + "/live"] = true; up[R + "mine/" + uid + "/" + slug + "/note"] = null; }
   up[R + "pending/" + keyOf(name, slug)] = null;
+  up[R + "submissions/" + name + "/" + slug] = null;   /* approved: the public copy is now the only copy */
   await db.ref().update(clean(up));
 }
 async function rejectItem(name, slug){

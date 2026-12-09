@@ -123,6 +123,23 @@
   .adm{margin-top:34px;border:1px solid #fbbf24;border-radius:18px;padding:20px;background:rgba(251,191,36,.05);display:grid;gap:14px}
   .adm h3{color:#fbbf24;letter-spacing:.08em}
   @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+  /* username + password sign-in box */
+  .pwback{position:fixed;inset:0;z-index:100;background:rgba(5,6,10,.72);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:16px}
+  .pwcard{position:relative;width:100%;max-width:400px;padding:26px;border-radius:20px;border:1px solid var(--line);background:#14171f;display:grid;gap:14px}
+  .pwcard h2{font-size:1.4rem}
+  .pwx{position:absolute;top:12px;right:12px}
+  .pwtabs{display:flex;gap:6px;padding:4px;border-radius:12px;background:var(--glass);border:1px solid var(--line)}
+  .pwtabs button{flex:1;padding:8px;border-radius:9px;font-weight:600;font-size:.88rem;color:var(--muted)}
+  .pwtabs button.on{color:#0b0b14;background:linear-gradient(95deg,var(--a1),var(--a2))}
+  .pwf{display:grid;gap:6px;font-size:.82rem;color:var(--muted)}
+  .pwf input{width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:#0e1117;color:var(--text);font:inherit;font-size:.96rem;outline:none}
+  .pwf input:focus{border-color:var(--a2)}
+  .pwhint{color:var(--muted);font-size:.82rem;min-height:0}
+  .pwhint:empty{display:none}
+  .pwerr{color:var(--danger);font-size:.86rem;min-height:1.2em}
+  .pwadmin{color:var(--muted);font-size:.8rem;text-decoration:underline;justify-self:center;padding:4px}
+  .pwadmin:hover{color:var(--text)}
 </style>
 </head>
 <body>
@@ -166,7 +183,7 @@
       <span class="eyebrow">Free hosting · Live in seconds</span>
       <h1>Write code.<br><span class="grad">Get a link.</span></h1>
       <p>Build a game or a website right in your browser, hit save, and share a link that works for everyone. No servers, no setup.</p>
-      <button class="btn primary cta" id="btnCta">Start coding with Google</button>
+      <button class="btn primary cta" id="btnCta">Start coding (free, no Google needed)</button>
       <div class="codebox"><div>index.html</div><pre>&lt;h1&gt;Hello, world!&lt;/h1&gt;
 &lt;button onclick="alert('Hi!')"&gt;Click me&lt;/button&gt;</pre></div>
     </section>
@@ -233,6 +250,21 @@
 </div>
 
 <div class="toast" id="toast" role="status"></div>
+
+<!-- ============ ACCOUNT BOX (username + password) ============ -->
+<div class="pwback" id="pwBox" hidden>
+  <div class="pwcard" role="dialog" aria-modal="true" aria-labelledby="pwTitle">
+    <button class="btn sm pwx" id="pwClose" aria-label="Close">✕</button>
+    <h2 class="hd" id="pwTitle">Sign in</h2>
+    <div class="pwtabs"><button id="pwTabIn" class="on" type="button">Sign in</button><button id="pwTabUp" type="button">Create account</button></div>
+    <label class="pwf">Username<input type="text" id="pwUser" maxlength="20" autocomplete="username" autocapitalize="none" spellcheck="false"></label>
+    <label class="pwf">Password<input type="password" id="pwPass" autocomplete="current-password"></label>
+    <p class="pwhint" id="pwHint"></p>
+    <div class="pwerr" id="pwErr" role="alert"></div>
+    <button class="btn primary" id="pwGo" type="button">Sign in</button>
+    <button class="pwadmin" id="pwGoogle" type="button">Admin? Sign in with Google</button>
+  </div>
+</div>
 
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -334,22 +366,89 @@ function listen(ref, fn, bucket){ ref.on("value", fn); bucket.push(() => ref.off
 function stopAll(b){ b.splice(0).forEach(f => { try{ f(); }catch{} }); }
 function renderAuthUi(){
   $("#btnIn").hidden = !!user; $("#btnOut").hidden = !user; $("#userChip").hidden = !user;
-  if (user){ $("#uName").textContent = user.displayName || user.email || "Signed in"; $("#uImg").src = user.photoURL || ""; $("#uImg").hidden = !user.photoURL; }
+  if (user){ $("#uName").textContent = user.displayName || (user.email && user.email.endsWith(SYN) ? "@" + user.email.slice(0, -SYN.length) : user.email) || "Signed in"; $("#uImg").src = user.photoURL || ""; $("#uImg").hidden = !user.photoURL; }
   $("#landing").hidden = !!user; $("#dash").hidden = !user;
 }
 function signIn(){ if (!auth){ toast("Sign-in isn't available right now."); return; } auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(() => toast("Sign-in was cancelled or failed.")); }
-$("#btnIn").addEventListener("click", signIn); $("#btnCta").addEventListener("click", signIn);
+/* ---- username + password accounts (no Google needed; Google is only for the admin) ---- */
+const SYN = "@pixelvault.user";
+let signingUp = false, pwMode = "in", handleAuth = null;
+function setPwMode(m){
+  pwMode = m; $("#pwTabIn").classList.toggle("on", m === "in"); $("#pwTabUp").classList.toggle("on", m === "up");
+  $("#pwTitle").textContent = m === "in" ? "Sign in" : "Create your account"; $("#pwGo").textContent = m === "in" ? "Sign in" : "Create account";
+  $("#pwHint").textContent = m === "in" ? "" : "Pick a username (3 to 20 letters, numbers or underscores) and a password of at least 6 characters. There is no email, so write your password down: it can't be reset.";
+  $("#pwPass").setAttribute("autocomplete", m === "in" ? "current-password" : "new-password"); $("#pwErr").textContent = "";
+}
+function openPw(m){ if (!auth){ toast("Sign-in isn't available right now."); return; } $("#pwBox").hidden = false; setPwMode(m || "in"); $("#pwUser").focus(); }
+function closePw(){ $("#pwBox").hidden = true; $("#pwPass").value = ""; $("#pwErr").textContent = ""; }
+function pwErrMsg(e){
+  const c = e && e.code;
+  if (c === "pv/taken" || c === "auth/email-already-in-use") return "That username is taken. Try another.";
+  if (c === "auth/invalid-credential" || c === "auth/wrong-password" || c === "auth/user-not-found" || c === "auth/invalid-login-credentials") return "Wrong username or password.";
+  if (c === "auth/weak-password") return "Password must be at least 6 characters.";
+  if (c === "auth/too-many-requests") return "Too many tries. Wait a minute and try again.";
+  if (c === "auth/network-request-failed") return "Can't connect. Check your internet and try again.";
+  if (c === "auth/operation-not-allowed") return "Username sign-in isn't switched on yet. (Owner: enable Email/Password in Firebase Authentication.)";
+  return "Something went wrong. Please try again.";
+}
+async function pwSubmit(){
+  const n = $("#pwUser").value.trim().toLowerCase(), pw = $("#pwPass").value, err = $("#pwErr"); err.textContent = "";
+  if (!NAME_RE.test(n)){ err.textContent = "Username: 3 to 20 letters, numbers or underscores."; return; }
+  if (pw.length < 6){ err.textContent = "Password must be at least 6 characters."; return; }
+  if (pwMode === "up" && RESERVED.includes(n)){ err.textContent = "That name is reserved. Try another."; return; }
+  const go = $("#pwGo"); go.disabled = true;
+  try{
+    if (pwMode === "in"){ await auth.signInWithEmailAndPassword(n + SYN, pw); closePw(); }
+    else await pwSignUp(n, pw);
+  }catch(e){ err.textContent = pwErrMsg(e); }
+  finally{ go.disabled = false; }
+}
+async function pwSignUp(n, pw){
+  let ok = false;
+  signingUp = true;
+  try{
+    let cred;
+    try{ cred = await auth.createUserWithEmailAndPassword(n + SYN, pw); }
+    catch(e){ throw (e && e.code === "auth/email-already-in-use") ? { code:"pv/taken" } : e; }
+    const u = cred.user;
+    let claimed = false;
+    try{
+      if ((await db.ref(R + "usernames/" + n).once("value")).exists()) throw 0;
+      await db.ref(R + "usernames/" + n).set(u.uid); claimed = true;
+      await db.ref(R + "users/" + u.uid).set(n);
+      ok = true;
+    }catch(e){
+      if (claimed){ await db.ref(R + "users/" + u.uid).remove().catch(() => {}); await db.ref(R + "usernames/" + n).remove().catch(() => {}); }
+      await u.delete().catch(() => {}); throw { code:"pv/taken" };
+    }
+  }finally{
+    signingUp = false;
+    if (handleAuth) handleAuth(auth.currentUser);
+  }
+  if (ok){ closePw(); toast("Welcome, @" + n + "!"); }
+}
+$("#pwGo").addEventListener("click", pwSubmit);
+$("#pwTabIn").addEventListener("click", () => setPwMode("in"));
+$("#pwTabUp").addEventListener("click", () => setPwMode("up"));
+$("#pwClose").addEventListener("click", closePw);
+$("#pwBox").addEventListener("click", e => { if (e.target === $("#pwBox")) closePw(); });
+["#pwUser", "#pwPass"].forEach(s => $(s).addEventListener("keydown", e => { if (e.key === "Enter") pwSubmit(); }));
+document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("#pwBox").hidden) closePw(); });
+$("#pwUser").addEventListener("input", e => { e.target.value = e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, ""); });
+$("#pwGoogle").addEventListener("click", () => { closePw(); signIn(); });
+$("#btnIn").addEventListener("click", () => openPw("in")); $("#btnCta").addEventListener("click", () => openPw("up"));
 $("#btnOut").addEventListener("click", () => { if (dirty && !confirm("You have unsaved changes. Sign out anyway?")) return; auth.signOut(); });
 
 function bootMain(){
   $("#view-main").hidden = false; renderAuthUi(); loadGallery($("#galLanding"));
   if (!auth){ toast("Couldn't connect. Check your connection and refresh."); return; }
-  auth.onAuthStateChanged(async u => {
+  handleAuth = async u => {
     user = u; isAdmin = false; renderAuthUi(); stopAll(listeners); stopAll(adminL);
     ["claimBox", "home", "editor", "adm"].forEach(i => $("#" + i).hidden = true);
     if (!u){ myName = null; dirty = false; draft = null; loadGallery($("#galLanding")); return; }
     await loadDash(); checkAdmin();
-  });
+  };
+  auth.onAuthStateChanged(u => { if (signingUp) return; handleAuth(u); });
 }
 async function checkAdmin(){ try{ await db.ref(R + "adminping").set(stamp()); isAdmin = true; }catch{ isAdmin = false; } if (isAdmin) setupAdmin(); }
 
@@ -482,10 +581,16 @@ $("#edSave").addEventListener("click", async () => {
   const key = keyOf(myName, slug), t = stamp(), up = {};
   up[R + "projects/" + myName + "/" + slug] = { title:title.slice(0, 60), html:draft.html || "", css:draft.css || "", js:draft.js || "", created:draft.created || t, updated:t };
   up[R + "mine/" + user.uid + "/" + slug] = { name:myName, slug, title:title.slice(0, 60), t, listed:!!draft.listed };
-  up[R + "gallery/" + key] = draft.listed ? { name:myName, slug, title:title.slice(0, 60), t } : null;
+  /* only touch the gallery when listing, or when un-listing something that was listed (avoids a pointless delete of a missing entry) */
+  if (draft.listed) up[R + "gallery/" + key] = { name:myName, slug, title:title.slice(0, 60), t };
+  else if (mine[slug] && mine[slug].listed) up[R + "gallery/" + key] = null;
   $("#edSave").disabled = true; msg.textContent = "Saving…";
   try{ await db.ref().update(clean(up)); draft.slug = slug; draft.title = title; dirty = false; msg.textContent = "Saved and live ✓"; msg.classList.add("ok"); setLinks(); }
-  catch{ msg.textContent = "Couldn't save. Are you still signed in?"; }
+  catch(e){
+    const code = String((e && (e.code || e.message)) || "").replace(/^.*?:\s*/, "");
+    msg.textContent = /permission|denied/i.test(code) ? "Couldn't save: the database refused it (" + code + "). Try signing out and in again." : "Couldn't save" + (code ? " (" + code + ")" : "") + ". Are you still signed in?";
+    console.error("CodeNest save failed", e);
+  }
   finally{ $("#edSave").disabled = false; }
 });
 $("#edDel").addEventListener("click", async () => {

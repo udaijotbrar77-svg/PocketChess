@@ -631,15 +631,26 @@ function setupAdmin(){
 }
 async function adminRemove(name, slug, block, reportId){
   if (!confirm(block ? "Remove ALL projects by @" + name + " and block the username?" : "Remove @" + name + "/" + slug + "?")) return;
-  const up = {}, items = (window.__allMine || []).filter(p => p.name === name && (block || p.slug === slug));
-  items.forEach(p => { up[R + "projects/" + name + "/" + p.slug] = null; up[R + "mine/" + p.uid + "/" + p.slug] = null; up[R + "gallery/" + keyOf(name, p.slug)] = null; });
-  if (!block && slug){ up[R + "projects/" + name + "/" + slug] = null; up[R + "gallery/" + keyOf(name, slug)] = null; }
-  if (block){
-    up[R + "projects/" + name] = null;   /* wipes everything under this name, even projects missing from the lists */
-    try{ const g = (await db.ref(R + "gallery").once("value")).val() || {}; Object.entries(g).forEach(([k, v]) => { if (v && v.name === name) up[R + "gallery/" + k] = null; }); }catch{}
-    up[R + "usernames/" + name] = null; up[R + "blocked/" + name] = true; items.forEach(p => { up[R + "users/" + p.uid] = null; }); }
+  const up = {}, mineAll = (window.__allMine || []).filter(p => p.name === name), uids = new Set(mineAll.map(p => p.uid));
+  const read = async path => { try{ return (await db.ref(R + path).once("value")).val(); }catch{ return null; } };
+  /* only delete gallery entries that really exist, because the rules can't check the owner of a missing entry */
+  const gal = (await read("gallery")) || {};
+  if (!block){
+    up[R + "projects/" + name + "/" + slug] = null;
+    mineAll.filter(p => p.slug === slug).forEach(p => { up[R + "mine/" + p.uid + "/" + slug] = null; });
+    if (gal[keyOf(name, slug)]) up[R + "gallery/" + keyOf(name, slug)] = null;
+  }else{
+    /* delete each project one by one: the rules allow writing a single project, not the whole @name folder at once */
+    Object.keys((await read("projects/" + name)) || {}).forEach(sl => { up[R + "projects/" + name + "/" + sl] = null; });
+    mineAll.forEach(p => { up[R + "mine/" + p.uid + "/" + p.slug] = null; });
+    Object.entries(gal).forEach(([k, v]) => { if (v && v.name === name) up[R + "gallery/" + k] = null; });
+    const owner = await read("usernames/" + name); if (owner) uids.add(owner);
+    uids.forEach(u => { up[R + "users/" + u] = null; });
+    up[R + "usernames/" + name] = null; up[R + "blocked/" + name] = true;
+  }
   if (reportId) up[R + "reports/" + reportId] = null;
-  try{ await db.ref().update(up); toast(block ? "@" + name + " removed and blocked" : "Project removed"); }catch{ toast("Couldn't do that."); }
+  try{ await db.ref().update(up); toast(block ? "@" + name + " removed and blocked" : "Project removed"); }
+  catch(e){ console.error("CodeNest admin remove failed", e); toast("Couldn't do that" + (e && e.code ? " (" + e.code + ")" : "") + ". Are you signed in with your admin Google account?"); }
 }
 
 /* ---- boot ---- */

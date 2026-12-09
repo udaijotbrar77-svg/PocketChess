@@ -225,7 +225,7 @@
         <label class="tg"><input type="checkbox" id="edList"> Show in Explore</label>
         <button class="btn primary" id="edSave">Save &amp; submit</button>
       </div>
-      <div class="bar"><span class="msg" id="edMsg"></span><span class="sp"></span>
+      <div class="bar"><span class="msg" id="edMsg"></span><span class="note" id="edLines"></span><span class="sp"></span>
         <input type="text" id="edUrl" readonly style="max-width:340px" aria-label="Project link" hidden>
         <button class="btn sm" id="edCopy" hidden>Copy link</button><a class="btn sm" id="edOpen" target="_blank" rel="noopener" hidden>Open</a>
         <button class="btn sm danger" id="edDel" hidden>Delete</button></div>
@@ -284,6 +284,9 @@ const clean = o => JSON.parse(JSON.stringify(o));
 function toast(m){ const t = $("#toast"); t.textContent = m; t.classList.add("show"); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove("show"), 2600); }
 const slugify = s => (String(s).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 30).replace(/-+$/, "")) || "project";
 const keyOf = (n, s) => n + "__" + s;
+const countLines = t => t ? String(t).split("\n").length : 0;
+const totalLines = p => countLines(p.html) + countLines(p.css) + countLines(p.js);
+const nfmt = n => n.toLocaleString("en-US");
 const hue = s => { let h = 0; for (const c of s) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
 
 /* ---------- the sandbox: how user code is turned into a safe page ---------- */
@@ -337,7 +340,7 @@ $("#vRemix").addEventListener("click", () => {
 });
 let cmKey = "html";
 function showCode(k){ cmKey = k; $$("#cmTabs button").forEach(b => b.classList.toggle("on", b.dataset.k === k)); $("#cmText").value = vProj[k] || ""; }
-$("#vCode").addEventListener("click", () => { $("#cmTitle").textContent = "Source of " + (vProj.title || vInfo.slug); $("#codeModal").hidden = false; showCode("html"); });
+$("#vCode").addEventListener("click", () => { $("#cmTitle").textContent = "Source of " + (vProj.title || vInfo.slug) + " · " + nfmt(totalLines(vProj)) + (totalLines(vProj) === 1 ? " line" : " lines"); $("#codeModal").hidden = false; showCode("html"); });
 $("#cmTabs").addEventListener("click", e => { const b = e.target.closest("button"); if (b) showCode(b.dataset.k); });
 $("#cmClose").addEventListener("click", () => { $("#codeModal").hidden = true; });
 
@@ -451,7 +454,7 @@ function renderMine(){
   const list = Object.values(mine).sort((a, b) => (b.t || 0) - (a.t || 0));
   if (!list.length){ box.appendChild(el("div", "empty", "No projects yet. Click “New project” to start.")); return; }
   list.forEach(p => {
-    const row = el("div", "row"), m = el("div", "m"); m.appendChild(el("b", "", p.title || p.slug)); const sm = el("small", "", "?p=" + p.name + "/" + p.slug + (p.status === "approved" || !p.status ? " · ✅ Live" : p.status === "rejected" ? " · ❌ Not approved" + (p.note ? ": " + p.note : "") : " · ⏳ Waiting for approval" + (p.live ? " (older version is live)" : "")) + (p.listed ? " · in Explore" : "")); m.appendChild(sm);
+    const row = el("div", "row"), m = el("div", "m"); m.appendChild(el("b", "", p.title || p.slug)); const sm = el("small", "", "?p=" + p.name + "/" + p.slug + (p.status === "approved" || !p.status ? " · ✅ Live" : p.status === "rejected" ? " · ❌ Not approved" + (p.note ? ": " + p.note : "") : " · ⏳ Waiting for approval" + (p.live ? " (older version is live)" : "")) + (p.listed ? " · in Explore" : "") + (p.lines ? " · " + nfmt(p.lines) + (p.lines === 1 ? " line" : " lines") : "")); m.appendChild(sm);
     const open = el("a", "btn sm", "Open"); open.href = "?p=" + p.name + "/" + p.slug; open.target = "_blank"; open.rel = "noopener";
     const edit = el("button", "btn sm primary", "Edit"); edit.addEventListener("click", () => editExisting(p.slug));
     row.append(m, open, edit); box.appendChild(row);
@@ -503,19 +506,24 @@ let runT = 0;
 function openEditor(d){
   draft = d; dirty = false; tabKey = "html"; $("#home").hidden = true; $("#editor").hidden = false;
   $("#edTitle").value = d.title; $("#edList").checked = !!d.listed; $("#edMsg").textContent = ""; $$("#edTabs button[data-k]").forEach(b => b.classList.toggle("on", b.dataset.k === "html"));
-  $("#edCode").value = d.html; setLinks(); run();
+  $("#edCode").value = d.html; setLinks(); run(); updateLines();
 }
 function setLinks(){
   const saved = !!draft.slug, url = location.origin + location.pathname + "?p=" + myName + "/" + draft.slug;
   ["edUrl", "edCopy", "edOpen", "edDel"].forEach(i => $("#" + i).hidden = !saved);
   if (saved){ $("#edUrl").value = url; $("#edOpen").href = "?p=" + myName + "/" + draft.slug; }
 }
+function updateLines(){
+  if (!draft) return; const cur = $("#edCode").value, here = countLines(cur);
+  const t = ["html", "css", "js"].reduce((a, k) => a + (k === tabKey ? here : countLines(draft[k])), 0);
+  $("#edLines").textContent = nfmt(here) + " line" + (here === 1 ? "" : "s") + " in " + tabKey.toUpperCase() + " · " + nfmt(t) + " total";
+}
 function run(){ if (!draft) return; $("#con").innerHTML = ""; $("#pv").srcdoc = buildDoc(draft, true); }
 $("#edTabs").addEventListener("click", e => {
   const b = e.target.closest("button[data-k]"); if (!b || !draft) return;
-  draft[tabKey] = $("#edCode").value; tabKey = b.dataset.k; $$("#edTabs button[data-k]").forEach(x => x.classList.toggle("on", x === b)); $("#edCode").value = draft[tabKey];
+  draft[tabKey] = $("#edCode").value; tabKey = b.dataset.k; $$("#edTabs button[data-k]").forEach(x => x.classList.toggle("on", x === b)); $("#edCode").value = draft[tabKey]; updateLines();
 });
-$("#edCode").addEventListener("input", e => { if (!draft) return; draft[tabKey] = e.target.value; dirty = true; $("#edMsg").textContent = "Unsaved changes"; $("#edMsg").classList.remove("ok"); clearTimeout(runT); runT = setTimeout(run, 600); });
+$("#edCode").addEventListener("input", e => { if (!draft) return; draft[tabKey] = e.target.value; dirty = true; $("#edMsg").textContent = "Unsaved changes"; $("#edMsg").classList.remove("ok"); updateLines(); clearTimeout(runT); runT = setTimeout(run, 600); });
 $("#edCode").addEventListener("keydown", e => {
   if (e.key === "Tab"){ e.preventDefault(); const t = e.target, s = t.selectionStart; t.value = t.value.slice(0, s) + "  " + t.value.slice(t.selectionEnd); t.selectionStart = t.selectionEnd = s + 2; t.dispatchEvent(new Event("input")); }
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s"){ e.preventDefault(); $("#edSave").click(); }
@@ -525,7 +533,7 @@ $("#edList").addEventListener("change", e => { draft.listed = e.target.checked; 
 $("#edRun").addEventListener("click", run);
 $("#edUp").addEventListener("click", () => $("#upFile2").click());
 { const f = el("input"); f.type = "file"; f.id = "upFile2"; f.accept = ".html,.htm,text/html"; f.hidden = true; document.body.appendChild(f);
-  f.addEventListener("change", e => readFileInto(e.target.files[0], txt => { draft.html = txt; tabKey = "html"; $$("#edTabs button[data-k]").forEach(x => x.classList.toggle("on", x.dataset.k === "html")); $("#edCode").value = txt; dirty = true; $("#edMsg").textContent = "File loaded. Unsaved changes"; run(); }, $("#edMsg")) || (e.target.value = "")); }
+  f.addEventListener("change", e => readFileInto(e.target.files[0], txt => { draft.html = txt; tabKey = "html"; $$("#edTabs button[data-k]").forEach(x => x.classList.toggle("on", x.dataset.k === "html")); $("#edCode").value = txt; dirty = true; $("#edMsg").textContent = "File loaded. Unsaved changes"; run(); updateLines(); }, $("#edMsg")) || (e.target.value = "")); }
 window.addEventListener("message", e => {
   if (!e.data || !e.data.__cn || e.source !== $("#pv").contentWindow) return;
   const c = $("#con"); if (c.children.length > 200) c.firstChild.remove();
@@ -546,7 +554,7 @@ $("#edSave").addEventListener("click", async () => {
   const key = keyOf(myName, slug), t = stamp(), up = {};
   /* Saving only files the project for review. It becomes public (projects/ + gallery/) when an admin approves it. */
   up[R + "submissions/" + myName + "/" + slug] = { title:title.slice(0, 60), html:draft.html || "", css:draft.css || "", js:draft.js || "", listed:!!draft.listed, created:draft.created || t, updated:t };
-  up[R + "mine/" + user.uid + "/" + slug] = { name:myName, slug, title:title.slice(0, 60), t, listed:!!draft.listed, status:"pending", live:!!(mine[slug] && mine[slug].live) };
+  up[R + "mine/" + user.uid + "/" + slug] = { name:myName, slug, title:title.slice(0, 60), t, listed:!!draft.listed, lines:totalLines(draft), status:"pending", live:!!(mine[slug] && mine[slug].live) };
   up[R + "pending/" + key] = { name:myName, slug, title:title.slice(0, 60), t };
   $("#edSave").disabled = true; msg.textContent = "Saving…";
   try{
@@ -615,7 +623,7 @@ function setupAdmin(){
     all.sort((a, b) => (b.t || 0) - (a.t || 0)); window.__allMine = all; renderAccounts();
     if (!all.length) box.appendChild(el("div", "note", "No projects yet."));
     all.forEach(p => {
-      const row = el("div", "row"), m = el("div", "m"); m.appendChild(el("b", "", p.title || p.slug)); m.appendChild(el("small", "", "@" + p.name + "/" + p.slug + (p.listed ? " · in Explore" : "")));
+      const row = el("div", "row"), m = el("div", "m"); m.appendChild(el("b", "", p.title || p.slug)); m.appendChild(el("small", "", "@" + p.name + "/" + p.slug + (p.listed ? " · in Explore" : "") + (p.lines ? " · " + nfmt(p.lines) + (p.lines === 1 ? " line" : " lines") : "")));
       const open = el("a", "btn sm", "Open"); open.href = "?p=" + p.name + "/" + p.slug; open.target = "_blank"; open.rel = "noopener";
       const rm = el("button", "btn sm danger", "Remove"); rm.addEventListener("click", () => adminRemove(p.name, p.slug, false));
       const bl = el("button", "btn sm danger", "Remove + block user"); bl.addEventListener("click", () => adminRemove(p.name, null, true));

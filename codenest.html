@@ -1,0 +1,548 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0F1115">
+<title>CodeNest · Write code. Get a link.</title>
+<meta name="description" content="Write HTML, CSS and JavaScript in your browser and publish it instantly. Free hosting for your games and websites.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{--bg:#0F1115;--text:#eceff6;--muted:#8c94ab;--line:rgba(255,255,255,.1);--glass:rgba(255,255,255,.05);--a1:#a855f7;--a2:#22d3ee;--danger:#ff5c7a;--ok:#34d399;--code:#0b0d12}
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  [hidden]{display:none!important}
+  html,body{min-height:100%}
+  body{background:var(--bg);color:var(--text);font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.5;
+    background-image:radial-gradient(700px 420px at 85% -5%,rgba(168,85,247,.2),transparent 65%),radial-gradient(600px 380px at 5% 6%,rgba(34,211,238,.12),transparent 65%);background-repeat:no-repeat}
+  h1,h2,h3,.hd{font-family:"Space Grotesk",Inter,sans-serif}
+  a{color:inherit}
+  button{font:inherit;color:inherit;cursor:pointer;border:none;background:none}
+  :focus-visible{outline:2px solid var(--a2);outline-offset:2px}
+  .wrap{max-width:1240px;margin:0 auto;padding:0 18px}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:10px 18px;border-radius:12px;font-weight:600;font-size:.92rem;border:1px solid var(--line);background:var(--glass);text-decoration:none;transition:all .15s;white-space:nowrap}
+  .btn:hover{border-color:rgba(255,255,255,.3)}
+  .btn.primary{border:none;color:#0b0b14;background:linear-gradient(95deg,var(--a1),var(--a2))}
+  .btn.primary:hover{filter:brightness(1.1);box-shadow:0 8px 26px rgba(168,85,247,.4)}
+  .btn.danger{color:var(--danger);border-color:rgba(255,92,122,.5)}
+  .btn.sm{padding:6px 12px;font-size:.8rem;border-radius:10px}
+  .btn:disabled{opacity:.5;cursor:not-allowed}
+  input[type=text],textarea{width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:#0e1117;color:var(--text);font:inherit;font-size:.94rem;outline:none}
+  input:focus,textarea:focus{border-color:var(--a2)}
+  .err{color:var(--danger);font-size:.85rem;min-height:1.2em}
+  .ok{color:var(--ok)}
+  .toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,30px);opacity:0;pointer-events:none;z-index:500;padding:11px 20px;border-radius:12px;background:#171a26;border:1px solid var(--a2);transition:all .25s;max-width:90vw;text-align:center}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+
+  header.top{position:sticky;top:0;z-index:30;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);background:rgba(15,17,21,.75);border-bottom:1px solid var(--line)}
+  .nav{display:flex;align-items:center;gap:12px;height:62px}
+  .logo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:1.2rem;text-decoration:none;font-family:"Space Grotesk",sans-serif}
+  .logo i{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;font-style:normal;background:linear-gradient(135deg,var(--a1),var(--a2));color:#0b0b14;font-family:"JetBrains Mono",monospace;font-size:.95rem}
+  .sp{flex:1}
+  .chip{display:flex;align-items:center;gap:8px;padding:4px 12px 4px 4px;border-radius:999px;border:1px solid var(--line);background:var(--glass);font-size:.85rem;max-width:200px}
+  .chip img{width:28px;height:28px;border-radius:50%}
+  .chip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+  .hero{text-align:center;padding:64px 0 26px}
+  .eyebrow{display:inline-block;padding:5px 14px;border-radius:999px;font-size:.78rem;letter-spacing:.14em;text-transform:uppercase;color:var(--a2);border:1px solid rgba(34,211,238,.35);background:rgba(34,211,238,.08)}
+  .hero h1{font-size:clamp(2.4rem,7vw,4.4rem);line-height:1.04;letter-spacing:-.03em;margin:18px 0 14px}
+  .grad{background:linear-gradient(95deg,var(--a1),var(--a2));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .hero p{color:var(--muted);max-width:560px;margin:0 auto 26px;font-size:1.08rem}
+  .cta{padding:14px 28px;font-size:1.05rem;border-radius:14px}
+  .codebox{max-width:520px;margin:34px auto 0;text-align:left;border:1px solid var(--line);border-radius:16px;background:var(--code);overflow:hidden}
+  .codebox div{padding:8px 14px;border-bottom:1px solid var(--line);color:var(--muted);font-size:.75rem;font-family:"JetBrains Mono",monospace}
+  .codebox pre{padding:14px;font-family:"JetBrains Mono",monospace;font-size:.82rem;color:#c8d0ea;white-space:pre-wrap}
+  .sec{padding:34px 0 60px}
+  .sec h2{font-size:1.5rem;margin-bottom:16px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px}
+  .pc{display:flex;flex-direction:column;border-radius:18px;border:1px solid var(--line);background:var(--glass);overflow:hidden;text-decoration:none;transition:transform .15s,border-color .15s}
+  .pc:hover{transform:translateY(-4px);border-color:rgba(168,85,247,.6)}
+  .pc .ban{height:96px;display:grid;place-items:center;font-size:2.2rem;font-family:"JetBrains Mono",monospace;color:rgba(255,255,255,.9)}
+  .pc .bd{padding:12px 14px;display:grid;gap:2px}
+  .pc b{font-family:"Space Grotesk",sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .pc small{color:var(--muted)}
+  .empty{color:var(--muted);padding:26px;border:1px dashed var(--line);border-radius:16px;text-align:center}
+
+  .dash{padding:24px 0 70px}
+  .tabs{display:flex;gap:8px;margin-bottom:18px;flex-wrap:wrap}
+  .tab{padding:8px 18px;border-radius:999px;border:1px solid var(--line);background:var(--glass);color:var(--muted);font-weight:500}
+  .tab.on{color:#0b0b14;border-color:transparent;background:linear-gradient(95deg,var(--a1),var(--a2))}
+  .claim{max-width:520px;margin:30px auto;padding:26px;border-radius:20px;border:1px solid var(--line);background:var(--glass);display:grid;gap:14px}
+  .claim h2{font-size:1.5rem}
+  .claim p,.note{color:var(--muted);font-size:.9rem}
+  .urlrow{display:flex;align-items:center;border:1px solid var(--line);border-radius:10px;background:#0e1117;overflow:hidden}
+  .urlrow span{padding:0 0 0 12px;color:var(--muted);font-size:.85rem;white-space:nowrap}
+  .urlrow input{border:none;background:none;border-radius:0}
+  .rules{padding:12px 14px;border-radius:12px;border:1px solid rgba(251,191,36,.4);background:rgba(251,191,36,.06);font-size:.84rem;color:#e9d9a6}
+  .row{display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:var(--glass);flex-wrap:wrap}
+  .row .m{flex:1;min-width:160px}
+  .row .m b{display:block;font-family:"Space Grotesk",sans-serif}
+  .row .m small{color:var(--muted)}
+  .stack{display:grid;gap:10px}
+  .tpl{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;margin-top:10px}
+  .tpl button{padding:16px;border-radius:16px;border:1px solid var(--line);background:var(--glass);text-align:left;display:grid;gap:4px;transition:all .15s}
+  .tpl button:hover{border-color:var(--a2)}
+  .tpl b{font-family:"Space Grotesk",sans-serif}
+  .tpl span{color:var(--muted);font-size:.84rem}
+
+  /* editor */
+  .ed{display:grid;gap:12px}
+  .edtop{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .edtop input[type=text]{flex:1;min-width:180px;max-width:360px;font-family:"Space Grotesk",sans-serif;font-weight:600}
+  .edgrid{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:stretch}
+  @media (max-width:900px){.edgrid{grid-template-columns:1fr}}
+  .pane{border:1px solid var(--line);border-radius:16px;overflow:hidden;background:var(--code);display:flex;flex-direction:column;min-height:420px}
+  .ptabs{display:flex;border-bottom:1px solid var(--line);background:rgba(255,255,255,.03)}
+  .ptabs button{padding:9px 18px;font-family:"JetBrains Mono",monospace;font-size:.8rem;color:var(--muted);border-right:1px solid var(--line)}
+  .ptabs button.on{color:var(--a2);background:var(--code);box-shadow:inset 0 -2px 0 var(--a2)}
+  .ptabs .sp{border:none}
+  .code{flex:1;min-height:360px;width:100%;resize:none;border:none;border-radius:0;background:var(--code);color:#d6def5;font-family:"JetBrains Mono",ui-monospace,monospace;font-size:.84rem;line-height:1.55;tab-size:2;white-space:pre;overflow:auto;padding:14px}
+  .code:focus{border:none}
+  .pv{flex:1;width:100%;min-height:300px;border:0;background:#fff}
+  .con{height:110px;overflow:auto;border-top:1px solid var(--line);padding:8px 12px;font-family:"JetBrains Mono",monospace;font-size:.76rem;color:#b9c2de}
+  .con .e{color:#ff8da1}.con .w{color:#fbbf24}
+  .con:empty::before{content:"Console output appears here";color:var(--muted)}
+  .bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .tg{display:flex;align-items:center;gap:8px;font-size:.9rem;cursor:pointer}
+  .tg input{width:18px;height:18px;accent-color:var(--a1)}
+  .msg{font-size:.85rem;color:var(--muted)}
+
+  /* viewer */
+  #view-viewer{position:fixed;inset:0;display:flex;flex-direction:column;background:#000}
+  .vbar{display:flex;align-items:center;gap:10px;padding:8px 14px;background:#12151d;border-bottom:1px solid var(--line);flex-wrap:wrap}
+  .vbar .t{flex:1;min-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.9rem}
+  .vbar .t b{font-family:"Space Grotesk",sans-serif}
+  .vbar .t small{color:var(--muted)}
+  #vFrame{flex:1;border:0;width:100%;background:#fff}
+  .modal{position:fixed;inset:0;z-index:200;background:rgba(5,6,10,.8);backdrop-filter:blur(6px);display:grid;place-items:center;padding:16px}
+  .modal .panel{width:min(900px,100%);max-height:92vh;display:flex;flex-direction:column;border:1px solid var(--line);border-radius:18px;background:#12151d;overflow:hidden}
+  .modal .ph{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line)}
+  .nf{min-height:100vh;display:grid;place-items:center;text-align:center;padding:24px;background:var(--bg)}
+  .nf h1{font-size:2.2rem;margin-bottom:8px}.nf p{color:var(--muted);margin-bottom:18px}
+  .adm{margin-top:34px;border:1px solid #fbbf24;border-radius:18px;padding:20px;background:rgba(251,191,36,.05);display:grid;gap:14px}
+  .adm h3{color:#fbbf24;letter-spacing:.08em}
+  @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+
+<!-- ============ VIEWER (?p=name/slug) ============ -->
+<div id="view-viewer" hidden>
+  <div class="vbar">
+    <a class="logo" href="?" style="font-size:1rem"><i style="width:28px;height:28px">&lt;/&gt;</i></a>
+    <div class="t"><b id="vTitle"></b> <small id="vBy"></small></div>
+    <button class="btn sm" id="vCode">View code</button>
+    <button class="btn sm" id="vRemix">Remix</button>
+    <button class="btn sm" id="vFull">Fullscreen</button>
+    <button class="btn sm" id="vReport">Report</button>
+  </div>
+  <iframe id="vFrame" title="Project" sandbox="allow-scripts allow-pointer-lock allow-modals" allow="fullscreen"></iframe>
+</div>
+<div id="view-nf" class="nf" hidden><div><h1 class="hd">Not found</h1><p id="nfMsg"></p><a class="btn primary" href="?">Go to CodeNest</a></div></div>
+
+<div class="modal" id="codeModal" hidden>
+  <div class="panel">
+    <div class="ph"><b class="hd" style="flex:1" id="cmTitle">Source code</b><button class="btn sm" id="cmClose">Close</button></div>
+    <div class="ptabs" id="cmTabs"><button data-k="html" class="on">HTML</button><button data-k="css">CSS</button><button data-k="js">JS</button></div>
+    <textarea class="code" id="cmText" readonly style="min-height:50vh"></textarea>
+  </div>
+</div>
+
+<!-- ============ MAIN ============ -->
+<div id="view-main" hidden>
+  <header class="top">
+    <div class="wrap nav">
+      <a class="logo" href="?"><i>&lt;/&gt;</i><span id="brand">CodeNest</span></a>
+      <span class="sp"></span>
+      <div class="chip" id="userChip" hidden><img id="uImg" alt=""><span id="uName"></span></div>
+      <button class="btn sm" id="btnOut" hidden>Sign out</button>
+      <button class="btn sm primary" id="btnIn">Sign in</button>
+    </div>
+  </header>
+
+  <main class="wrap" id="landing">
+    <section class="hero">
+      <span class="eyebrow">Free hosting · Live in seconds</span>
+      <h1>Write code.<br><span class="grad">Get a link.</span></h1>
+      <p>Build a game or a website right in your browser, hit save, and share a link that works for everyone. No servers, no setup.</p>
+      <button class="btn primary cta" id="btnCta">Start coding with Google</button>
+      <div class="codebox"><div>index.html</div><pre>&lt;h1&gt;Hello, world!&lt;/h1&gt;
+&lt;button onclick="alert('Hi!')"&gt;Click me&lt;/button&gt;</pre></div>
+    </section>
+    <section class="sec"><h2 class="hd">Explore</h2><div class="grid" id="galLanding"></div></section>
+  </main>
+
+  <main class="wrap dash" id="dash" hidden>
+    <section class="claim" id="claimBox" hidden>
+      <h2 class="hd">Pick your username</h2>
+      <p>Your projects will live at <b>?p=username/project</b>. Use 3 to 20 letters, numbers or underscores.</p>
+      <div class="urlrow"><span>@</span><input type="text" id="claimIn" maxlength="20" autocomplete="off" autocapitalize="none" spellcheck="false" aria-label="Username"></div>
+      <div class="rules">Be kind: no phishing or fake login pages, no malware, nothing hateful or inappropriate. Anyone can report a project, and removed accounts lose their projects.</div>
+      <div class="err" id="claimErr"></div>
+      <button class="btn primary" id="claimBtn">Claim it</button>
+    </section>
+
+    <div id="home" hidden>
+      <div class="tabs"><button class="tab on" data-t="mine">My projects</button><button class="tab" data-t="explore">Explore</button></div>
+      <div id="tabMine">
+        <div class="bar" style="margin-bottom:14px"><button class="btn primary" id="newBtn">+ New project</button><span class="msg" id="whoami"></span></div>
+        <div id="tplBox" hidden>
+          <div class="note">Start from a template, or upload a finished .html file:</div>
+          <div class="tpl" id="tpls"></div>
+          <input type="file" id="upFile" accept=".html,.htm,text/html" hidden>
+          <div class="err" id="tplErr"></div>
+        </div>
+        <div class="stack" id="myList" style="margin-top:14px"></div>
+      </div>
+      <div id="tabExplore" hidden><div class="grid" id="galDash"></div></div>
+    </div>
+
+    <div class="ed" id="editor" hidden>
+      <div class="edtop">
+        <button class="btn sm" id="edBack">← Back</button>
+        <input type="text" id="edTitle" maxlength="60" placeholder="Project title" aria-label="Project title">
+        <span class="sp"></span>
+        <label class="tg"><input type="checkbox" id="edList"> Show in Explore</label>
+        <button class="btn primary" id="edSave">Save &amp; publish</button>
+      </div>
+      <div class="bar"><span class="msg" id="edMsg"></span><span class="sp"></span>
+        <input type="text" id="edUrl" readonly style="max-width:340px" aria-label="Project link" hidden>
+        <button class="btn sm" id="edCopy" hidden>Copy link</button><a class="btn sm" id="edOpen" target="_blank" rel="noopener" hidden>Open</a>
+        <button class="btn sm danger" id="edDel" hidden>Delete</button></div>
+      <div class="edgrid">
+        <div class="pane">
+          <div class="ptabs" id="edTabs"><button data-k="html" class="on">HTML</button><button data-k="css">CSS</button><button data-k="js">JS</button><span class="sp"></span><button id="edUp" title="Load a .html file into the editor">⬆ Upload .html</button></div>
+          <textarea class="code" id="edCode" spellcheck="false" autocapitalize="none" autocomplete="off" aria-label="Code editor"></textarea>
+        </div>
+        <div class="pane">
+          <div class="ptabs"><button class="on" style="cursor:default">Preview</button><span class="sp"></span><button id="edRun">↻ Run</button></div>
+          <iframe class="pv" id="pv" title="Preview" sandbox="allow-scripts allow-pointer-lock allow-modals" allow="fullscreen"></iframe>
+          <div class="con" id="con"></div>
+        </div>
+      </div>
+      <div class="note">Limits: 250 KB for HTML, 100 KB each for CSS and JS. Your code runs in a locked sandbox: it can't reach other sites' data, make network requests, or open popups. Images can be data: URLs or come from github.io, imgur or wikimedia. Libraries can load from cdnjs or jsDelivr.</div>
+    </div>
+
+    <section class="adm" id="adm" hidden>
+      <h3 class="hd">⚡ ADMIN</h3>
+      <div><b>Reports</b><div class="stack" id="repList" style="margin-top:8px"></div></div>
+      <div><b>All projects</b><div class="stack" id="allList" style="margin-top:8px"></div></div>
+    </section>
+  </main>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script>
+(() => {
+"use strict";
+/* =====================================================================
+   EDIT HERE: site name + Firebase settings. Nobody's password or admin
+   list lives in this file; your Firebase rules decide who can do what.
+   ===================================================================== */
+const APP_NAME = "CodeNest";
+const FB = {
+  apiKey:"AIzaSyDIaSYKWdINuh_-cWhUiGfRtf01jGYTPMk",
+  authDomain:"selective-tests.firebaseapp.com",
+  databaseURL:"https://selective-tests-default-rtdb.firebaseio.com",
+  projectId:"selective-tests"
+};
+
+const R = "codenest/";
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const NAME_RE = /^[a-z0-9_]{3,20}$/, SLUG_RE = /^[a-z0-9-]{1,30}$/;
+const RESERVED = ["admin","codenest","linknest","login","home","null","undefined","api","www","about","help","support","root"];
+const LIM = { html:250000, css:100000, js:100000 }, MAX_PROJECTS = 20;
+const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; };
+const clean = o => JSON.parse(JSON.stringify(o));
+function toast(m){ const t = $("#toast"); t.textContent = m; t.classList.add("show"); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove("show"), 2600); }
+const slugify = s => (String(s).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 30).replace(/-+$/, "")) || "project";
+const keyOf = (n, s) => n + "__" + s;
+const hue = s => { let h = 0; for (const c of s) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
+
+/* ---------- the sandbox: how user code is turned into a safe page ---------- */
+const CSP = "default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src data: blob: https://*.github.io https://raw.githubusercontent.com https://i.imgur.com https://upload.wikimedia.org; media-src data: blob: https://*.github.io https://raw.githubusercontent.com; connect-src 'none'; frame-src 'none'; form-action 'none'; base-uri 'none'; worker-src blob:";
+const SHIM = "<script>(function(){function s(t,a){try{parent.postMessage({__cn:1,t:t,m:Array.prototype.map.call(a,function(x){try{return typeof x==='string'?x:JSON.stringify(x)}catch(e){return String(x)}}).join(' ')},'*')}catch(e){}}['log','info','warn','error'].forEach(function(k){var o=console[k];console[k]=function(){s(k,arguments);try{o.apply(console,arguments)}catch(e){}}});addEventListener('error',function(e){s('error',[e.message+' (line '+e.lineno+')'])});addEventListener('unhandledrejection',function(e){s('error',[String(e.reason)])})})()<\/script>";
+/* The security meta tag always comes FIRST, before anything the user wrote, so no trick in their code can put it out of order. */
+function buildDoc(p, withConsole){
+  const html = p.html || "", css = p.css || "", js = p.js || "";
+  const full = /<html[\s>]|<!doctype/i.test(html);
+  return "<!doctype html><meta http-equiv=\"Content-Security-Policy\" content=\"" + CSP + "\"><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">" +
+    (withConsole ? SHIM : "") + (full ? html : "<style>" + css + "</style>" + html) + (full && css ? "<style>" + css + "</style>" : "") + (js ? "<script>" + js + "<\/script>" : "");
+}
+
+/* ---------- Firebase ---------- */
+let db = null, auth = null, user = null, isAdmin = false;
+function initFirebase(){ if (typeof firebase === "undefined") return; try{ firebase.initializeApp(FB); db = firebase.database(); auth = firebase.auth(); }catch{} }
+const inc = () => firebase.database.ServerValue.increment(1);
+const stamp = () => firebase.database.ServerValue.TIMESTAMP;
+
+/* ======================= VIEWER ======================= */
+let vProj = null, vInfo = null;
+async function showViewer(path){
+  const [name, slug] = String(path).toLowerCase().split("/");
+  const nf = msg => { $("#nfMsg").textContent = msg; $("#view-nf").hidden = false; };
+  if (!NAME_RE.test(name || "") || !SLUG_RE.test(slug || "")) return nf("That link doesn't look right.");
+  if (!db) return nf("Couldn't connect right now. Try again in a moment.");
+  let snap; try{ snap = await db.ref(R + "projects/" + name + "/" + slug).once("value"); }catch{ return nf("Couldn't load this project."); }
+  if (!snap.exists()) return nf("There's no project at “" + name + "/" + slug + "”.");
+  vProj = snap.val(); vInfo = { name, slug };
+  document.title = (vProj.title || slug) + " · " + APP_NAME;
+  $("#vTitle").textContent = vProj.title || slug; $("#vBy").textContent = "by @" + name;
+  $("#view-viewer").hidden = false;
+  const f = $("#vFrame"); f.srcdoc = buildDoc(vProj, false); f.addEventListener("load", () => { try{ f.focus(); }catch{} }, { once:true });
+  try{ const k = "cn_v_" + keyOf(name, slug); if (!sessionStorage.getItem(k)){ sessionStorage.setItem(k, "1"); db.ref(R + "views/" + keyOf(name, slug)).set(inc()).catch(() => {}); } }catch{}
+}
+$("#vFull").addEventListener("click", () => { const f = $("#vFrame"); (f.requestFullscreen || f.webkitRequestFullscreen || (() => toast("Fullscreen isn't supported here"))).call(f); });
+$("#vReport").addEventListener("click", () => {
+  const reason = prompt("What's wrong with this project? (short reason)"); if (reason === null) return;
+  db.ref(R + "reports").push({ name:vInfo.name, slug:vInfo.slug, reason:reason.trim().slice(0, 200) || "No reason given", t:stamp() }).then(() => toast("Thanks, we'll take a look."), () => toast("Couldn't send the report right now."));
+});
+$("#vRemix").addEventListener("click", () => {
+  try{ sessionStorage.setItem("cn_remix", JSON.stringify({ title:"Remix of " + (vProj.title || vInfo.slug), html:vProj.html || "", css:vProj.css || "", js:vProj.js || "" })); }catch{ toast("Couldn't start a remix here."); return; }
+  location.href = location.pathname;
+});
+let cmKey = "html";
+function showCode(k){ cmKey = k; $$("#cmTabs button").forEach(b => b.classList.toggle("on", b.dataset.k === k)); $("#cmText").value = vProj[k] || ""; }
+$("#vCode").addEventListener("click", () => { $("#cmTitle").textContent = "Source of " + (vProj.title || vInfo.slug); $("#codeModal").hidden = false; showCode("html"); });
+$("#cmTabs").addEventListener("click", e => { const b = e.target.closest("button"); if (b) showCode(b.dataset.k); });
+$("#cmClose").addEventListener("click", () => { $("#codeModal").hidden = true; });
+
+/* ======================= GALLERY ======================= */
+async function loadGallery(box){
+  box.innerHTML = "";
+  if (!db){ box.appendChild(el("div", "empty", "Can't connect right now.")); return; }
+  let snap; try{ snap = await db.ref(R + "gallery").orderByChild("t").limitToLast(48).once("value"); }catch{ box.appendChild(el("div", "empty", "Couldn't load projects.")); return; }
+  const list = Object.values(snap.val() || {}).sort((a, b) => (b.t || 0) - (a.t || 0));
+  if (!list.length){ box.appendChild(el("div", "empty", "Nothing here yet. Be the first to publish something!")); return; }
+  list.forEach(p => {
+    const a = el("a", "pc"); a.href = "?p=" + p.name + "/" + p.slug;
+    const ban = el("div", "ban", (p.title || "?").trim().charAt(0).toUpperCase()); ban.style.background = "linear-gradient(135deg,hsl(" + hue(p.name + p.slug) + " 70% 35%),hsl(" + (hue(p.name + p.slug) + 50) % 360 + " 75% 22%))";
+    const bd = el("div", "bd"); bd.appendChild(el("b", "", p.title || p.slug)); bd.appendChild(el("small", "", "by @" + p.name));
+    a.append(ban, bd); box.appendChild(a);
+  });
+}
+
+/* ======================= MAIN APP ======================= */
+let myName = null, mine = {}, draft = null, dirty = false, tabKey = "html", listeners = [], adminL = [];
+function listen(ref, fn, bucket){ ref.on("value", fn); bucket.push(() => ref.off("value", fn)); }
+function stopAll(b){ b.splice(0).forEach(f => { try{ f(); }catch{} }); }
+function renderAuthUi(){
+  $("#btnIn").hidden = !!user; $("#btnOut").hidden = !user; $("#userChip").hidden = !user;
+  if (user){ $("#uName").textContent = user.displayName || user.email || "Signed in"; $("#uImg").src = user.photoURL || ""; $("#uImg").hidden = !user.photoURL; }
+  $("#landing").hidden = !!user; $("#dash").hidden = !user;
+}
+function signIn(){ if (!auth){ toast("Sign-in isn't available right now."); return; } auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(() => toast("Sign-in was cancelled or failed.")); }
+$("#btnIn").addEventListener("click", signIn); $("#btnCta").addEventListener("click", signIn);
+$("#btnOut").addEventListener("click", () => { if (dirty && !confirm("You have unsaved changes. Sign out anyway?")) return; auth.signOut(); });
+
+function bootMain(){
+  $("#view-main").hidden = false; renderAuthUi(); loadGallery($("#galLanding"));
+  if (!auth){ toast("Couldn't connect. Check your connection and refresh."); return; }
+  auth.onAuthStateChanged(async u => {
+    user = u; isAdmin = false; renderAuthUi(); stopAll(listeners); stopAll(adminL);
+    ["claimBox", "home", "editor", "adm"].forEach(i => $("#" + i).hidden = true);
+    if (!u){ myName = null; dirty = false; draft = null; loadGallery($("#galLanding")); return; }
+    await loadDash(); checkAdmin();
+  });
+}
+async function checkAdmin(){ try{ await db.ref(R + "adminping").set(stamp()); isAdmin = true; }catch{ isAdmin = false; } if (isAdmin) setupAdmin(); }
+
+async function loadDash(){
+  try{
+    const m = await db.ref(R + "users/" + user.uid).once("value"); myName = m.val() || null;
+    if (myName){ const u = await db.ref(R + "usernames/" + myName).once("value"); if (u.val() !== user.uid){ await db.ref(R + "users/" + user.uid).remove().catch(() => {}); myName = null; } }
+  }catch{ toast("Couldn't load your account."); return; }
+  if (!myName){ $("#claimBox").hidden = false; $("#claimErr").textContent = ""; $("#claimIn").value = ""; return; }
+  showHome();
+}
+$("#claimIn").addEventListener("input", e => { e.target.value = e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, ""); });
+$("#claimIn").addEventListener("keydown", e => { if (e.key === "Enter") $("#claimBtn").click(); });
+$("#claimBtn").addEventListener("click", async () => {
+  const n = $("#claimIn").value.trim().toLowerCase(), err = $("#claimErr"); err.textContent = "";
+  if (!NAME_RE.test(n)){ err.textContent = "Use 3 to 20 letters, numbers or underscores."; return; }
+  if (RESERVED.includes(n)){ err.textContent = "That name is reserved. Try another."; return; }
+  $("#claimBtn").disabled = true;
+  try{
+    if ((await db.ref(R + "usernames/" + n).once("value")).exists()){ err.textContent = "Sorry, that name is taken."; return; }
+    try{ await db.ref(R + "usernames/" + n).set(user.uid); }catch{ err.textContent = "That name isn't available. Try another."; return; }
+    await db.ref(R + "users/" + user.uid).set(n); myName = n; $("#claimBox").hidden = true; showHome(); toast("Welcome, @" + n + "!");
+  }catch{ err.textContent = "Something went wrong. Please try again."; }
+  finally{ $("#claimBtn").disabled = false; }
+});
+
+/* ---- home: my projects + explore ---- */
+function showHome(){
+  $("#editor").hidden = true; $("#home").hidden = false; $("#whoami").textContent = "Signed in as @" + myName; $("#tplBox").hidden = true;
+  stopAll(listeners);
+  listen(db.ref(R + "mine/" + user.uid), s => { mine = s.val() || {}; renderMine(); }, listeners);
+  const rm = sessionStorage.getItem("cn_remix");
+  if (rm){ try{ sessionStorage.removeItem("cn_remix"); }catch{} try{ const d = JSON.parse(rm); openEditor({ slug:null, title:d.title.slice(0, 60), html:d.html, css:d.css, js:d.js, listed:false }); toast("Remix ready. Edit it, then save to publish."); }catch{} }
+}
+function renderMine(){
+  const box = $("#myList"); box.innerHTML = "";
+  const list = Object.values(mine).sort((a, b) => (b.t || 0) - (a.t || 0));
+  if (!list.length){ box.appendChild(el("div", "empty", "No projects yet. Click “New project” to start.")); return; }
+  list.forEach(p => {
+    const row = el("div", "row"), m = el("div", "m"); m.appendChild(el("b", "", p.title || p.slug)); const sm = el("small", "", "?p=" + p.name + "/" + p.slug + (p.listed ? " · in Explore" : "")); m.appendChild(sm);
+    const open = el("a", "btn sm", "Open"); open.href = "?p=" + p.name + "/" + p.slug; open.target = "_blank"; open.rel = "noopener";
+    const edit = el("button", "btn sm primary", "Edit"); edit.addEventListener("click", () => editExisting(p.slug));
+    row.append(m, open, edit); box.appendChild(row);
+    db.ref(R + "views/" + keyOf(p.name, p.slug)).once("value").then(v => { sm.textContent += " · " + (v.val() || 0) + " views"; }).catch(() => {});
+  });
+}
+$$(".tab").forEach(t => t.addEventListener("click", () => {
+  $$(".tab").forEach(x => x.classList.toggle("on", x === t)); const k = t.dataset.t;
+  $("#tabMine").hidden = k !== "mine"; $("#tabExplore").hidden = k !== "explore"; if (k === "explore") loadGallery($("#galDash"));
+}));
+
+/* ---- templates ---- */
+const TEMPLATES = [
+  { n:"Blank page", d:"Start from nothing.", html:"", css:"", js:"" },
+  { n:"Hello world", d:"A page with a button.", html:"<h1>Hello, world!</h1>\n<button id=\"b\">Click me</button>\n<p id=\"out\"></p>", css:"body{font-family:system-ui,sans-serif;text-align:center;padding:40px;background:#0f1115;color:#fff}\nbutton{font-size:1.1rem;padding:10px 20px;border-radius:10px;border:0;background:#a855f7;color:#fff;cursor:pointer}", js:"document.getElementById('b').onclick = () => {\n  document.getElementById('out').textContent = 'You clicked it!';\n  console.log('clicked');\n};" },
+  { n:"Click counter", d:"A tiny clicker game.", html:"<h1 id=\"n\">0</h1>\n<button id=\"b\">+1</button>", css:"body{font-family:system-ui,sans-serif;text-align:center;padding:60px;background:#0f1115;color:#fff}\nh1{font-size:5rem;margin:0 0 20px}\nbutton{font-size:1.4rem;padding:14px 34px;border-radius:14px;border:0;background:linear-gradient(90deg,#a855f7,#22d3ee);cursor:pointer}", js:"let n = 0;\nconst out = document.getElementById('n');\ndocument.getElementById('b').onclick = () => { n++; out.textContent = n; };" },
+  { n:"Canvas game", d:"Move a square with the arrow keys.", html:"<canvas id=\"c\" width=\"400\" height=\"300\"></canvas>", css:"body{margin:0;background:#0f1115;display:grid;place-items:center;min-height:100vh}\ncanvas{background:#161a23;border-radius:12px;max-width:95vw}", js:"const c = document.getElementById('c'), x = c.getContext('2d');\nlet p = { x:180, y:130 }; const keys = {};\naddEventListener('keydown', e => keys[e.key] = true);\naddEventListener('keyup', e => keys[e.key] = false);\nfunction loop(){\n  if (keys.ArrowLeft) p.x -= 3; if (keys.ArrowRight) p.x += 3;\n  if (keys.ArrowUp) p.y -= 3; if (keys.ArrowDown) p.y += 3;\n  x.clearRect(0, 0, 400, 300); x.fillStyle = '#22d3ee'; x.fillRect(p.x, p.y, 40, 40);\n  requestAnimationFrame(loop);\n}\nloop();" }
+];
+$("#newBtn").addEventListener("click", () => { const b = $("#tplBox"); b.hidden = !b.hidden; $("#tplErr").textContent = ""; });
+(function buildTpls(){
+  const box = $("#tpls");
+  TEMPLATES.forEach(t => { const b = el("button"); b.appendChild(el("b", "", t.n)); b.appendChild(el("span", "", t.d)); b.addEventListener("click", () => newProject(t)); box.appendChild(b); });
+  const up = el("button"); up.appendChild(el("b", "", "⬆ Upload a file")); up.appendChild(el("span", "", "Use a finished .html game or site.")); up.addEventListener("click", () => $("#upFile").click()); box.appendChild(up);
+})();
+function newProject(t){
+  if (Object.keys(mine).length >= MAX_PROJECTS){ $("#tplErr").textContent = "You've reached the limit of " + MAX_PROJECTS + " projects. Delete one first."; return; }
+  openEditor({ slug:null, title:t.n === "Blank page" ? "My project" : t.n, html:t.html, css:t.css, js:t.js, listed:false });
+}
+function readFileInto(file, cb, errEl){
+  if (!file) return; const r = new FileReader();
+  r.onload = () => { const txt = String(r.result || ""); if (txt.length > LIM.html){ errEl.textContent = "That file is too big (limit 250 KB)."; return; } errEl.textContent = ""; cb(txt, file.name.replace(/\.[^.]+$/, "")); };
+  r.onerror = () => { errEl.textContent = "Couldn't read that file."; }; r.readAsText(file);
+}
+$("#upFile").addEventListener("change", e => {
+  if (Object.keys(mine).length >= MAX_PROJECTS){ $("#tplErr").textContent = "You've reached the limit of " + MAX_PROJECTS + " projects."; e.target.value = ""; return; }
+  readFileInto(e.target.files[0], (txt, name) => openEditor({ slug:null, title:name.slice(0, 60) || "Uploaded project", html:txt, css:"", js:"", listed:false }), $("#tplErr")); e.target.value = "";
+});
+
+/* ---- editor ---- */
+async function editExisting(slug){
+  try{
+    const s = await db.ref(R + "projects/" + myName + "/" + slug).once("value"); if (!s.exists()){ toast("That project is missing."); return; }
+    const d = s.val(); openEditor({ slug, title:d.title || slug, html:d.html || "", css:d.css || "", js:d.js || "", listed:!!(mine[slug] && mine[slug].listed), created:d.created });
+  }catch{ toast("Couldn't open that project."); }
+}
+let runT = 0;
+function openEditor(d){
+  draft = d; dirty = false; tabKey = "html"; $("#home").hidden = true; $("#editor").hidden = false;
+  $("#edTitle").value = d.title; $("#edList").checked = !!d.listed; $("#edMsg").textContent = ""; $$("#edTabs button[data-k]").forEach(b => b.classList.toggle("on", b.dataset.k === "html"));
+  $("#edCode").value = d.html; setLinks(); run();
+}
+function setLinks(){
+  const saved = !!draft.slug, url = location.origin + location.pathname + "?p=" + myName + "/" + draft.slug;
+  ["edUrl", "edCopy", "edOpen", "edDel"].forEach(i => $("#" + i).hidden = !saved);
+  if (saved){ $("#edUrl").value = url; $("#edOpen").href = "?p=" + myName + "/" + draft.slug; }
+}
+function run(){ if (!draft) return; $("#con").innerHTML = ""; $("#pv").srcdoc = buildDoc(draft, true); }
+$("#edTabs").addEventListener("click", e => {
+  const b = e.target.closest("button[data-k]"); if (!b || !draft) return;
+  draft[tabKey] = $("#edCode").value; tabKey = b.dataset.k; $$("#edTabs button[data-k]").forEach(x => x.classList.toggle("on", x === b)); $("#edCode").value = draft[tabKey];
+});
+$("#edCode").addEventListener("input", e => { if (!draft) return; draft[tabKey] = e.target.value; dirty = true; $("#edMsg").textContent = "Unsaved changes"; $("#edMsg").classList.remove("ok"); clearTimeout(runT); runT = setTimeout(run, 600); });
+$("#edCode").addEventListener("keydown", e => {
+  if (e.key === "Tab"){ e.preventDefault(); const t = e.target, s = t.selectionStart; t.value = t.value.slice(0, s) + "  " + t.value.slice(t.selectionEnd); t.selectionStart = t.selectionEnd = s + 2; t.dispatchEvent(new Event("input")); }
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s"){ e.preventDefault(); $("#edSave").click(); }
+});
+$("#edTitle").addEventListener("input", e => { draft.title = e.target.value; dirty = true; $("#edMsg").textContent = "Unsaved changes"; });
+$("#edList").addEventListener("change", e => { draft.listed = e.target.checked; dirty = true; $("#edMsg").textContent = "Unsaved changes"; });
+$("#edRun").addEventListener("click", run);
+$("#edUp").addEventListener("click", () => $("#upFile2").click());
+{ const f = el("input"); f.type = "file"; f.id = "upFile2"; f.accept = ".html,.htm,text/html"; f.hidden = true; document.body.appendChild(f);
+  f.addEventListener("change", e => readFileInto(e.target.files[0], txt => { draft.html = txt; tabKey = "html"; $$("#edTabs button[data-k]").forEach(x => x.classList.toggle("on", x.dataset.k === "html")); $("#edCode").value = txt; dirty = true; $("#edMsg").textContent = "File loaded. Unsaved changes"; run(); }, $("#edMsg")) || (e.target.value = "")); }
+window.addEventListener("message", e => {
+  if (!e.data || !e.data.__cn || e.source !== $("#pv").contentWindow) return;
+  const c = $("#con"); if (c.children.length > 200) c.firstChild.remove();
+  const l = el("div", e.data.t === "error" ? "e" : e.data.t === "warn" ? "w" : "", String(e.data.m).slice(0, 600)); c.appendChild(l); c.scrollTop = c.scrollHeight;
+});
+$("#edBack").addEventListener("click", () => { clearTimeout(runT); if (dirty && !confirm("You have unsaved changes. Leave without saving?")) return; dirty = false; draft = null; $("#pv").srcdoc = ""; showHome(); });
+$("#edCopy").addEventListener("click", async () => { try{ await navigator.clipboard.writeText($("#edUrl").value); toast("Link copied"); }catch{ $("#edUrl").select(); toast("Press and hold to copy the link"); } });
+
+$("#edSave").addEventListener("click", async () => {
+  draft[tabKey] = $("#edCode").value; const msg = $("#edMsg"); msg.classList.remove("ok");
+  const title = (draft.title || "").trim(); if (!title){ msg.textContent = "Give your project a title first."; return; }
+  for (const k of ["html", "css", "js"]) if ((draft[k] || "").length > LIM[k]){ msg.textContent = k.toUpperCase() + " is too big (limit " + (LIM[k] / 1000) + " KB)."; return; }
+  let slug = draft.slug;
+  if (!slug){
+    if (Object.keys(mine).length >= MAX_PROJECTS){ msg.textContent = "You've reached the limit of " + MAX_PROJECTS + " projects."; return; }
+    const base = slugify(title); slug = base; let i = 2; while (mine[slug]) slug = (base.slice(0, 26) + "-" + i++);
+  }
+  const key = keyOf(myName, slug), t = stamp(), up = {};
+  up[R + "projects/" + myName + "/" + slug] = { title:title.slice(0, 60), html:draft.html || "", css:draft.css || "", js:draft.js || "", created:draft.created || t, updated:t };
+  up[R + "mine/" + user.uid + "/" + slug] = { name:myName, slug, title:title.slice(0, 60), t, listed:!!draft.listed };
+  up[R + "gallery/" + key] = draft.listed ? { name:myName, slug, title:title.slice(0, 60), t } : null;
+  $("#edSave").disabled = true; msg.textContent = "Saving…";
+  try{ await db.ref().update(clean(up)); draft.slug = slug; draft.title = title; dirty = false; msg.textContent = "Saved and live ✓"; msg.classList.add("ok"); setLinks(); }
+  catch{ msg.textContent = "Couldn't save. Are you still signed in?"; }
+  finally{ $("#edSave").disabled = false; }
+});
+$("#edDel").addEventListener("click", async () => {
+  if (!confirm("Delete “" + draft.title + "”? Its link will stop working. This can't be undone.")) return;
+  const slug = draft.slug, up = { [R + "projects/" + myName + "/" + slug]:null, [R + "mine/" + user.uid + "/" + slug]:null, [R + "gallery/" + keyOf(myName, slug)]:null };
+  try{ await db.ref().update(up); clearTimeout(runT); dirty = false; draft = null; $("#pv").srcdoc = ""; showHome(); toast("Project deleted"); }catch{ toast("Couldn't delete right now."); }
+});
+addEventListener("beforeunload", e => { if (dirty){ e.preventDefault(); e.returnValue = ""; } });
+
+/* ---- admin ---- */
+function setupAdmin(){
+  $("#adm").hidden = false;
+  listen(db.ref(R + "reports"), s => {
+    const box = $("#repList"); box.innerHTML = ""; const v = s.val() || {}, ids = Object.keys(v);
+    if (!ids.length) box.appendChild(el("div", "note", "No reports 🎉"));
+    ids.forEach(id => {
+      const r = v[id], row = el("div", "row"), m = el("div", "m"); m.appendChild(el("b", "", "@" + r.name + "/" + r.slug)); m.appendChild(el("small", "", r.reason));
+      const open = el("a", "btn sm", "Open"); open.href = "?p=" + r.name + "/" + r.slug; open.target = "_blank"; open.rel = "noopener";
+      const rm = el("button", "btn sm danger", "Remove project"); rm.addEventListener("click", () => adminRemove(r.name, r.slug, false, id));
+      const bl = el("button", "btn sm danger", "Remove + block user"); bl.addEventListener("click", () => adminRemove(r.name, null, true, id));
+      const dis = el("button", "btn sm", "Dismiss"); dis.addEventListener("click", () => db.ref(R + "reports/" + id).remove());
+      row.append(m, open, rm, bl, dis); box.appendChild(row);
+    });
+  }, adminL);
+  listen(db.ref(R + "mine"), s => {
+    const box = $("#allList"); box.innerHTML = ""; const all = [];
+    Object.entries(s.val() || {}).forEach(([uid, ps]) => Object.values(ps).forEach(p => all.push({ ...p, uid })));
+    all.sort((a, b) => (b.t || 0) - (a.t || 0)); window.__allMine = all;
+    if (!all.length) box.appendChild(el("div", "note", "No projects yet."));
+    all.forEach(p => {
+      const row = el("div", "row"), m = el("div", "m"); m.appendChild(el("b", "", p.title || p.slug)); m.appendChild(el("small", "", "@" + p.name + "/" + p.slug + (p.listed ? " · in Explore" : "")));
+      const open = el("a", "btn sm", "Open"); open.href = "?p=" + p.name + "/" + p.slug; open.target = "_blank"; open.rel = "noopener";
+      const rm = el("button", "btn sm danger", "Remove"); rm.addEventListener("click", () => adminRemove(p.name, p.slug, false));
+      const bl = el("button", "btn sm danger", "Remove + block user"); bl.addEventListener("click", () => adminRemove(p.name, null, true));
+      row.append(m, open, rm, bl); box.appendChild(row);
+    });
+  }, adminL);
+}
+async function adminRemove(name, slug, block, reportId){
+  if (!confirm(block ? "Remove ALL projects by @" + name + " and block the username?" : "Remove @" + name + "/" + slug + "?")) return;
+  const up = {}, items = (window.__allMine || []).filter(p => p.name === name && (block || p.slug === slug));
+  items.forEach(p => { up[R + "projects/" + name + "/" + p.slug] = null; up[R + "mine/" + p.uid + "/" + p.slug] = null; up[R + "gallery/" + keyOf(name, p.slug)] = null; });
+  if (!block && slug){ up[R + "projects/" + name + "/" + slug] = null; up[R + "gallery/" + keyOf(name, slug)] = null; }
+  if (block){
+    up[R + "projects/" + name] = null;   /* wipes everything under this name, even projects missing from the lists */
+    try{ const g = (await db.ref(R + "gallery").once("value")).val() || {}; Object.entries(g).forEach(([k, v]) => { if (v && v.name === name) up[R + "gallery/" + k] = null; }); }catch{}
+    up[R + "usernames/" + name] = null; up[R + "blocked/" + name] = true; items.forEach(p => { up[R + "users/" + p.uid] = null; }); }
+  if (reportId) up[R + "reports/" + reportId] = null;
+  try{ await db.ref().update(up); toast(block ? "@" + name + " removed and blocked" : "Project removed"); }catch{ toast("Couldn't do that."); }
+}
+
+/* ---- boot ---- */
+document.title = APP_NAME + " · Write code. Get a link.";
+initFirebase();
+const qp = new URLSearchParams(location.search).get("p");
+if (qp !== null) showViewer(qp); else bootMain();
+})();
+</script>
+</body>
+</html>

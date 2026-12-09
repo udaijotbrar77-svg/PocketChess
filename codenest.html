@@ -28,7 +28,7 @@
   .btn.danger{color:var(--danger);border-color:rgba(255,92,122,.5)}
   .btn.sm{padding:6px 12px;font-size:.8rem;border-radius:10px}
   .btn:disabled{opacity:.5;cursor:not-allowed}
-  input[type=text],textarea{width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:#0e1117;color:var(--text);font:inherit;font-size:.94rem;outline:none}
+  input[type=text],input[type=password],textarea{width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:#0e1117;color:var(--text);font:inherit;font-size:.94rem;outline:none}
   input:focus,textarea:focus{border-color:var(--a2)}
   .err{color:var(--danger);font-size:.85rem;min-height:1.2em}
   .ok{color:var(--ok)}
@@ -119,6 +119,8 @@
   .modal .panel{width:min(900px,100%);max-height:92vh;display:flex;flex-direction:column;border:1px solid var(--line);border-radius:18px;background:#12151d;overflow:hidden}
   .modal .ph{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line)}
   .pendbar{background:#fbbf24;color:#1a1300;font-weight:600;font-size:.88rem;padding:8px 14px;text-align:center}
+  .amtabs{display:flex;gap:8px}.amtabs button{flex:1;padding:9px;border-radius:10px;border:1px solid var(--line);background:var(--glass);color:var(--muted);font:inherit;font-weight:600;cursor:pointer}.amtabs button.on{color:#fff;border-color:transparent;background:linear-gradient(90deg,var(--a1),var(--a2))}
+  .or{text-align:center;color:var(--muted);font-size:.8rem}
   .nf{min-height:100vh;display:grid;place-items:center;text-align:center;padding:24px;background:var(--bg)}
   .nf h1{font-size:2.2rem;margin-bottom:8px}.nf p{color:var(--muted);margin-bottom:18px}
   .adm{margin-top:34px;border:1px solid #fbbf24;border-radius:18px;padding:20px;background:rgba(251,191,36,.05);display:grid;gap:14px}
@@ -140,6 +142,21 @@
   </div>
   <div class="pendbar" id="vPend" hidden>⏳ Waiting for approval. Only you and the admins can see this page until it is approved.</div>
   <iframe id="vFrame" title="Project" sandbox="allow-scripts allow-pointer-lock allow-modals" allow="fullscreen"></iframe>
+</div>
+<div class="modal" id="authModal" hidden>
+  <div class="panel" style="width:min(420px,100%)">
+    <div class="ph"><b class="hd" style="flex:1" id="amTitle">Create your account</b><button class="btn sm" id="amClose">Close</button></div>
+    <div style="padding:18px;display:grid;gap:12px;overflow:auto">
+      <div class="amtabs" id="amTabs"><button data-m="up" class="on">Sign up</button><button data-m="in">Sign in</button></div>
+      <div class="urlrow"><span>@</span><input type="text" id="amUser" maxlength="20" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="username" aria-label="Username"></div>
+      <input type="password" id="amPass" maxlength="64" autocomplete="new-password" placeholder="Password (6 or more characters)" aria-label="Password">
+      <div class="err" id="amErr"></div>
+      <button class="btn primary" id="amGo">Sign up free</button>
+      <div class="or">or</div>
+      <button class="btn" id="amGoogle">Continue with Google</button>
+      <div class="note" id="amNote">Free. No email needed. Pick a username and password you'll remember: there's no password reset.</div>
+    </div>
+  </div>
 </div>
 <div id="view-nf" class="nf" hidden><div><h1 class="hd">Not found</h1><p id="nfMsg"></p><a class="btn primary" href="?">Go to CodeNest</a></div></div>
 
@@ -168,7 +185,7 @@
       <span class="eyebrow">Free hosting · Live in seconds</span>
       <h1>Write code.<br><span class="grad">Get a link.</span></h1>
       <p>Build a game or a website right in your browser and submit it. Once an admin approves it, you get a link that works for everyone. No servers, no setup.</p>
-      <button class="btn primary cta" id="btnCta">Start coding with Google</button>
+      <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button class="btn primary cta" id="btnCta">Start coding (free, no Google needed)</button><button class="btn cta" id="btnGoogleCta">Continue with Google</button></div>
       <div class="codebox"><div>index.html</div><pre>&lt;h1&gt;Hello, world!&lt;/h1&gt;
 &lt;button onclick="alert('Hi!')"&gt;Click me&lt;/button&gt;</pre></div>
     </section>
@@ -344,11 +361,44 @@ function listen(ref, fn, bucket){ ref.on("value", fn); bucket.push(() => ref.off
 function stopAll(b){ b.splice(0).forEach(f => { try{ f(); }catch{} }); }
 function renderAuthUi(){
   $("#btnIn").hidden = !!user; $("#btnOut").hidden = !user; $("#userChip").hidden = !user;
-  if (user){ $("#uName").textContent = user.displayName || user.email || "Signed in"; $("#uImg").src = user.photoURL || ""; $("#uImg").hidden = !user.photoURL; }
+  if (user){ $("#uName").textContent = user.displayName || (user.email || "").replace("@codenest.invalid", "") || "Signed in"; $("#uImg").src = user.photoURL || ""; $("#uImg").hidden = !user.photoURL; }
   $("#landing").hidden = !!user; $("#dash").hidden = !user;
 }
 function signIn(){ if (!auth){ toast("Sign-in isn't available right now."); return; } auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(() => toast("Sign-in was cancelled or failed.")); }
-$("#btnIn").addEventListener("click", signIn); $("#btnCta").addEventListener("click", signIn);
+const emailOf = n => n + "@codenest.invalid";   /* password accounts use a made-up address so people only need a username */
+let amMode = "up", pendingSignup = false;
+function setMode(m){ amMode = m; $$("#amTabs button").forEach(b => b.classList.toggle("on", b.dataset.m === m)); $("#amTitle").textContent = m === "up" ? "Create your account" : "Welcome back"; $("#amGo").textContent = m === "up" ? "Sign up free" : "Sign in"; $("#amPass").autocomplete = m === "up" ? "new-password" : "current-password"; $("#amNote").hidden = m !== "up"; $("#amErr").textContent = ""; }
+function openAuth(m){ setMode(m); $("#authModal").hidden = false; setTimeout(() => $("#amUser").focus(), 50); }
+$("#btnIn").addEventListener("click", () => openAuth("in")); $("#btnCta").addEventListener("click", () => openAuth("up")); $("#btnGoogleCta").addEventListener("click", signIn);
+$("#amClose").addEventListener("click", () => { $("#authModal").hidden = true; });
+$("#amTabs").addEventListener("click", e => { const b = e.target.closest("button"); if (b) setMode(b.dataset.m); });
+$("#amUser").addEventListener("input", e => { e.target.value = e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, ""); });
+$("#amPass").addEventListener("keydown", e => { if (e.key === "Enter") $("#amGo").click(); });
+$("#amUser").addEventListener("keydown", e => { if (e.key === "Enter") $("#amPass").focus(); });
+$("#amGoogle").addEventListener("click", () => { $("#authModal").hidden = true; signIn(); });
+$("#amGo").addEventListener("click", async () => {
+  const n = $("#amUser").value.trim().toLowerCase(), pw = $("#amPass").value, err = $("#amErr"); err.textContent = "";
+  if (!auth){ err.textContent = "Can't connect right now."; return; }
+  if (!NAME_RE.test(n)){ err.textContent = "Username: 3 to 20 letters, numbers or underscores."; return; }
+  if (pw.length < 6){ err.textContent = "Password needs at least 6 characters."; return; }
+  $("#amGo").disabled = true;
+  try{
+    if (amMode === "in"){
+      try{ await auth.signInWithEmailAndPassword(emailOf(n), pw); $("#authModal").hidden = true; $("#amPass").value = ""; }
+      catch(e){ err.textContent = e && e.code === "auth/operation-not-allowed" ? "Password sign-in isn't switched on yet." : "Wrong username or password."; }
+      return;
+    }
+    if (RESERVED.includes(n)){ err.textContent = "That name is reserved. Try another."; return; }
+    if ((await db.ref(R + "usernames/" + n).once("value")).exists()){ err.textContent = "Sorry, that name is taken."; return; }
+    pendingSignup = true; let cred;
+    try{ cred = await auth.createUserWithEmailAndPassword(emailOf(n), pw); }
+    catch(e){ pendingSignup = false; const c = e && e.code; err.textContent = c === "auth/email-already-in-use" ? "Sorry, that name is taken." : c === "auth/operation-not-allowed" ? "Password sign-up isn't switched on yet." : c === "auth/weak-password" ? "Pick a stronger password." : "Couldn't sign up. Try again."; return; }
+    try{ await db.ref(R + "usernames/" + n).set(cred.user.uid); await db.ref(R + "users/" + cred.user.uid).set(n); }
+    catch{ try{ await cred.user.delete(); }catch{} pendingSignup = false; err.textContent = "That name isn't available. Try another."; return; }
+    pendingSignup = false; $("#authModal").hidden = true; $("#amPass").value = ""; user = cred.user; renderAuthUi(); await loadDash(); checkAdmin(); toast("Welcome, @" + n + "!");
+  }catch{ pendingSignup = false; err.textContent = "Something went wrong. Please try again."; }
+  finally{ $("#amGo").disabled = false; }
+});
 $("#btnOut").addEventListener("click", () => { if (dirty && !confirm("You have unsaved changes. Sign out anyway?")) return; auth.signOut(); });
 
 function bootMain(){
@@ -358,6 +408,7 @@ function bootMain(){
     user = u; isAdmin = false; renderAuthUi(); stopAll(listeners); stopAll(adminL);
     ["claimBox", "home", "editor", "adm"].forEach(i => $("#" + i).hidden = true);
     if (!u){ myName = null; dirty = false; draft = null; loadGallery($("#galLanding")); return; }
+    if (pendingSignup) return;   /* the sign-up form finishes setting the account up itself */
     await loadDash(); checkAdmin();
   });
 }

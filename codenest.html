@@ -281,7 +281,7 @@ const RESERVED = ["admin","codenest","linknest","login","home","null","undefined
 const LIM = { html:250000, css:100000, js:100000 }, MAX_PROJECTS = 20;
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; };
 const clean = o => JSON.parse(JSON.stringify(o));
-function toast(m){ const t = $("#toast"); t.textContent = m; t.classList.add("show"); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove("show"), 2600); }
+function toast(m, ms){ const t = $("#toast"); t.textContent = m; t.classList.add("show"); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove("show"), ms || 2600); }
 const slugify = s => (String(s).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 30).replace(/-+$/, "")) || "project";
 const keyOf = (n, s) => n + "__" + s;
 const countLines = t => t ? String(t).split("\n").length : 0;
@@ -302,7 +302,14 @@ function buildDoc(p, withConsole){
 
 /* ---------- Firebase ---------- */
 let db = null, auth = null, user = null, isAdmin = false;
-function initFirebase(){ if (typeof firebase === "undefined") return; try{ firebase.initializeApp(FB); db = firebase.database(); auth = firebase.auth(); }catch{} }
+function initFirebase(){
+  if (typeof firebase === "undefined") return;
+  try{ firebase.initializeApp(FB); db = firebase.database(); auth = firebase.auth(); }catch{ return; }
+  /* ask the browser to remember the login; if it refuses, keep it at least for this tab */
+  try{ auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(() => auth.setPersistence(firebase.auth.Auth.Persistence.SESSION).catch(() => {})); }catch{}
+}
+let manualOut = false;
+addEventListener("pagehide", () => { try{ sessionStorage.setItem("cn_left", String(Date.now())); }catch{} });
 const inc = () => firebase.database.ServerValue.increment(1);
 const stamp = () => firebase.database.ServerValue.TIMESTAMP;
 
@@ -403,13 +410,16 @@ $("#amGo").addEventListener("click", async () => {
   }catch(e){ pendingSignup = false; err.textContent = "Something went wrong (" + ((e && (e.code || e.message)) || "unknown") + ")."; }
   finally{ $("#amGo").disabled = false; }
 });
-$("#btnOut").addEventListener("click", () => { if (dirty && !confirm("You have unsaved changes. Sign out anyway?")) return; auth.signOut(); });
+$("#btnOut").addEventListener("click", () => { if (dirty && !confirm("You have unsaved changes. Sign out anyway?")) return; manualOut = true; auth.signOut(); });
 
 function bootMain(){
   $("#view-main").hidden = false; renderAuthUi(); loadGallery($("#galLanding"));
   if (!auth){ toast("Couldn't connect. Check your connection and refresh."); return; }
   auth.onAuthStateChanged(async u => {
-    user = u; isAdmin = false; renderAuthUi(); stopAll(listeners); stopAll(adminL);
+    const was = user; user = u; isAdmin = false; renderAuthUi(); stopAll(listeners); stopAll(adminL);
+    if (!u && was && !manualOut) toast("You were signed out unexpectedly. Please sign in again.");
+    if (!u && !was){ try{ const l = +sessionStorage.getItem("cn_left"); if (l && Date.now() - l < 15000){ sessionStorage.removeItem("cn_left"); toast("The page reloaded and your browser didn't keep you signed in. Try a normal (non-private) tab in Chrome or Safari, not an in-app browser.", 9000); } }catch{} }
+    manualOut = false;
     ["claimBox", "home", "editor", "adm"].forEach(i => $("#" + i).hidden = true);
     if (!u){ myName = null; dirty = false; draft = null; loadGallery($("#galLanding")); return; }
     if (pendingSignup) return;   /* the sign-up form finishes setting the account up itself */

@@ -125,6 +125,7 @@
   .termout .c{color:#22d3ee}.termout .e{color:var(--danger)}.termout .ok{color:#4ade80}.termout .m{color:var(--muted)}
   .termin{display:flex;align-items:center;gap:8px;border-top:1px solid var(--line);padding:0 12px}
   .termin span{color:#a855f7}.termin input{border:none!important;background:none!important;font-family:inherit!important;padding:10px 0!important}
+  .footlinks{text-align:center;padding:26px 0 34px}.linkbtn{background:none;border:none;color:var(--muted);text-decoration:underline;cursor:pointer;font:inherit;padding:0}.linkbtn:hover{color:var(--text)}
   .or{text-align:center;color:var(--muted);font-size:.8rem}
   .nf{min-height:100vh;display:grid;place-items:center;text-align:center;padding:24px;background:var(--bg)}
   .nf h1{font-size:2.2rem;margin-bottom:8px}.nf p{color:var(--muted);margin-bottom:18px}
@@ -148,6 +149,19 @@
   <div class="pendbar" id="vPend" hidden>⏳ Waiting for approval. Only you and the admins can see this page until it is approved.</div>
   <iframe id="vFrame" title="Project" sandbox="allow-scripts allow-pointer-lock allow-modals" allow="fullscreen"></iframe>
 </div>
+<div class="modal" id="rulesModal" hidden>
+  <div class="panel" style="width:min(560px,100%)">
+    <div class="ph"><b class="hd" style="flex:1">Rules &amp; safety</b><button class="btn sm" id="rulesClose">Close</button></div>
+    <div style="padding:18px;display:grid;gap:12px;overflow:auto;line-height:1.55;font-size:.92rem">
+      <div><b>Be decent</b><br>No fake login or payment pages, no phishing, no malware, nothing hateful, violent, sexual or otherwise inappropriate, and nothing that copies someone else's work and claims it as yours.</div>
+      <div><b>Everything is checked first</b><br>An admin looks at every project before it goes live. Admins can reject or remove anything, and can delete accounts that break these rules, along with everything on them.</div>
+      <div><b>Your code is sandboxed</b><br>Projects run in a locked box. They can't read other people's data, make network requests or open popups. Don't put private information (passwords, personal details) in a project, because approved projects are public and anyone can view the source.</div>
+      <div><b>What we keep</b><br>Your username, a login (Google, or a made-up address for username accounts) and the projects you submit. No email address is needed. There is no password reset for username accounts, so remember your password.</div>
+      <div><b>Reporting</b><br>Use the Report button on any project to flag it. Admins review reports.</div>
+      <div><b>Fair use</b><br>This is a free hobby site: 10 projects each, with size limits per project. It may change, and it comes with no promises that your projects are kept forever, so keep your own copy of anything you care about.</div>
+    </div>
+  </div>
+</div>
 <div class="modal" id="authModal" hidden>
   <div class="panel" style="width:min(420px,100%)">
     <div class="ph"><b class="hd" style="flex:1" id="amTitle">Create your account</b><button class="btn sm" id="amClose">Close</button></div>
@@ -159,6 +173,7 @@
       <button class="btn primary" id="amGo">Sign up free</button>
       <div class="or">or</div>
       <button class="btn" id="amGoogle">Continue with Google</button>
+      <div class="note">By signing up you agree to the <button class="linkbtn" data-rules type="button">rules</button>.</div>
       <div class="note" id="amNote">Free. No email needed. Pick a username and password you'll remember: there's no password reset.</div>
     </div>
   </div>
@@ -195,6 +210,7 @@
 &lt;button onclick="alert('Hi!')"&gt;Click me&lt;/button&gt;</pre></div>
     </section>
     <section class="sec"><h2 class="hd">Explore</h2><div class="grid" id="galLanding"></div></section>
+    <div class="footlinks"><button class="linkbtn" data-rules>Rules &amp; safety</button></div>
   </main>
 
   <main class="wrap dash" id="dash" hidden>
@@ -245,7 +261,7 @@
           <div class="con" id="con"></div>
         </div>
       </div>
-      <div class="note">Limits: 250 KB for HTML, 100 KB each for CSS and JS. Your code runs in a locked sandbox: it can't reach other sites' data, make network requests, or open popups. Images can be data: URLs or come from github.io, imgur or wikimedia. Libraries can load from cdnjs or jsDelivr.</div>
+      <div class="note">Limits: 100 KB for HTML, 50 KB each for CSS and JS, and 10 projects each. Your code runs in a locked sandbox: it can't reach other sites' data, make network requests, or open popups. Images can be data: URLs or come from github.io, imgur or wikimedia. Libraries can load from cdnjs or jsDelivr.</div>
     </div>
 
     <section class="adm" id="adm" hidden>
@@ -257,6 +273,7 @@
       <div><b>Accounts</b><div class="note" style="margin-top:4px">Delete removes the username and everything they made. Delete + block also stops that username from being used again. To remove their login completely, also delete them in Firebase → Authentication → Users.</div><div class="stack" id="acctList" style="margin-top:8px"></div></div>
       <div><b>All projects</b><div class="stack" id="allList" style="margin-top:8px"></div></div>
     </section>
+    <div class="footlinks"><button class="linkbtn" data-rules>Rules &amp; safety</button></div>
   </main>
 </div>
 
@@ -285,7 +302,7 @@ const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 const NAME_RE = /^[a-z0-9_]{3,20}$/, SLUG_RE = /^[a-z0-9-]{1,30}$/;
 const RESERVED = ["admin","codenest","linknest","login","home","null","undefined","api","www","about","help","support","root"];
-const LIM = { html:250000, css:100000, js:100000 }, MAX_PROJECTS = 20;
+const LIM = { html:100000, css:50000, js:50000 }, MAX_PROJECTS = 10;
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; };
 const clean = o => JSON.parse(JSON.stringify(o));
 function toast(m, ms){ const t = $("#toast"); t.textContent = m; t.classList.add("show"); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove("show"), ms || 2600); }
@@ -388,6 +405,8 @@ let amMode = "up", pendingSignup = false;
 function setMode(m){ amMode = m; $$("#amTabs button").forEach(b => b.classList.toggle("on", b.dataset.m === m)); $("#amTitle").textContent = m === "up" ? "Create your account" : "Welcome back"; $("#amGo").textContent = m === "up" ? "Sign up free" : "Sign in"; $("#amPass").autocomplete = m === "up" ? "new-password" : "current-password"; $("#amNote").hidden = m !== "up"; $("#amErr").textContent = ""; }
 function openAuth(m){ setMode(m); $("#authModal").hidden = false; setTimeout(() => $("#amUser").focus(), 50); }
 $("#btnIn").addEventListener("click", () => openAuth("in")); $("#btnCta").addEventListener("click", () => openAuth("up")); $("#btnGoogleCta").addEventListener("click", signIn);
+$$("[data-rules]").forEach(b => b.addEventListener("click", () => { $("#rulesModal").hidden = false; }));
+$("#rulesClose").addEventListener("click", () => { $("#rulesModal").hidden = true; });
 $("#amClose").addEventListener("click", () => { $("#authModal").hidden = true; });
 $("#amTabs").addEventListener("click", e => { const b = e.target.closest("button"); if (b) setMode(b.dataset.m); });
 $("#amUser").addEventListener("input", e => { e.target.value = e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, ""); });
@@ -502,7 +521,7 @@ function newProject(t){
 }
 function readFileInto(file, cb, errEl){
   if (!file) return; const r = new FileReader();
-  r.onload = () => { const txt = String(r.result || ""); if (txt.length > LIM.html){ errEl.textContent = "That file is too big (limit 250 KB)."; return; } errEl.textContent = ""; cb(txt, file.name.replace(/\.[^.]+$/, "")); };
+  r.onload = () => { const txt = String(r.result || ""); if (txt.length > LIM.html){ errEl.textContent = "That file is too big (limit 100 KB)."; return; } errEl.textContent = ""; cb(txt, file.name.replace(/\.[^.]+$/, "")); };
   r.onerror = () => { errEl.textContent = "Couldn't read that file."; }; r.readAsText(file);
 }
 $("#upFile").addEventListener("change", e => {
@@ -729,6 +748,8 @@ const TERM = {
      "  approve <name/slug>      approve a waiting project",
      "  remove <name/slug>       delete one project",
      "  reload                   repair and refresh every account (alias: sync)",
+     "  stats                    how many accounts/projects, and roughly how much storage",
+     "  backup                   download a JSON backup of everything",
      "  clear                    clear this screen"].forEach(l => termOut(l, "m"));
   },
   accounts(){
@@ -772,6 +793,24 @@ const TERM = {
     const r = await reloadAccounts();
     termOut("Done. " + r.accounts + " accounts checked. Fixed " + r.fixedUsers + " login record" + (r.fixedUsers === 1 ? "" : "s") + ", restored " + r.madeMine + " project record" + (r.madeMine === 1 ? "" : "s") + ", " + r.madeGal + " Explore entr" + (r.madeGal === 1 ? "y" : "ies") + ", " + r.madePen + " waiting entr" + (r.madePen === 1 ? "y" : "ies") + (r.orphans ? ". " + r.orphans + " project(s) have no owner (use remove)." : "."), "ok");
     termOut("Anyone having trouble should refresh the page and sign in again.", "m");
+  },
+  async stats(){
+    const [pS, mS, uS, gS, penS] = await Promise.all(["projects", "mine", "usernames", "gallery", "pending"].map(k => db.ref(R + k).once("value")));
+    const proj = pS.val() || {}; let n = 0, bytes = 0;
+    Object.values(proj).forEach(sl => Object.values(sl || {}).forEach(d => { n++; bytes += (d.html || "").length + (d.css || "").length + (d.js || "").length; }));
+    const mineN = Object.values(mS.val() || {}).reduce((a, x) => a + Object.keys(x || {}).length, 0), waiting = Object.keys(penS.val() || {}).length;
+    const kb = Math.round(bytes / 1024), pct = (bytes / 1e9 * 100).toFixed(2);
+    termOut(Object.keys(uS.val() || {}).length + " accounts · " + n + " live projects · " + waiting + " waiting · " + Object.keys(gS.val() || {}).length + " in Explore · " + mineN + " project records");
+    termOut("Live code is about " + kb.toLocaleString("en-US") + " KB (" + pct + "% of the free 1 GB). Waiting and rejected copies add a bit more, and Firebase's own overhead too. Check the real number in Firebase → Realtime Database → Usage.", "m");
+  },
+  async backup(){
+    termOut("Collecting everything…", "m");
+    const keys = ["usernames", "users", "projects", "gallery", "mine", "pending", "reports", "blocked"], out = {};
+    for (const k of keys){ try{ out[k] = (await db.ref(R + k).once("value")).val() || {}; }catch{ out[k] = "(admin can't read this)"; } }
+    const a = document.createElement("a"), day = new Date().toISOString().slice(0, 10);
+    a.href = URL.createObjectURL(new Blob([JSON.stringify({ app:"codenest", saved:day, data:out }, null, 1)], { type:"application/json" }));
+    a.download = "codenest-backup-" + day + ".json"; document.body.appendChild(a); a.click(); a.remove();
+    termOut("Backup downloaded: " + a.download + ". Waiting projects that haven't been approved yet aren't included.", "ok");
   },
   clear(){ $("#termOut").innerHTML = ""; }
 };

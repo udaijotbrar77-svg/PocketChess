@@ -120,6 +120,11 @@
   .modal .ph{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line)}
   .pendbar{background:#fbbf24;color:#1a1300;font-weight:600;font-size:.88rem;padding:8px 14px;text-align:center}
   .amtabs{display:flex;gap:8px}.amtabs button{flex:1;padding:9px;border-radius:10px;border:1px solid var(--line);background:var(--glass);color:var(--muted);font:inherit;font-weight:600;cursor:pointer}.amtabs button.on{color:#fff;border-color:transparent;background:linear-gradient(90deg,var(--a1),var(--a2))}
+  .term{border:1px solid var(--line);border-radius:12px;background:#07090d;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.82rem;overflow:hidden}
+  .termout{max-height:260px;overflow:auto;padding:10px 12px;display:grid;gap:2px;white-space:pre-wrap;word-break:break-word}
+  .termout .c{color:#22d3ee}.termout .e{color:var(--danger)}.termout .ok{color:#4ade80}.termout .m{color:var(--muted)}
+  .termin{display:flex;align-items:center;gap:8px;border-top:1px solid var(--line);padding:0 12px}
+  .termin span{color:#a855f7}.termin input{border:none!important;background:none!important;font-family:inherit!important;padding:10px 0!important}
   .or{text-align:center;color:var(--muted);font-size:.8rem}
   .nf{min-height:100vh;display:grid;place-items:center;text-align:center;padding:24px;background:var(--bg)}
   .nf h1{font-size:2.2rem;margin-bottom:8px}.nf p{color:var(--muted);margin-bottom:18px}
@@ -245,6 +250,8 @@
 
     <section class="adm" id="adm" hidden>
       <h3 class="hd">⚡ ADMIN</h3>
+      <div><b>Terminal</b><div class="note" style="margin:4px 0 8px">Type <code>help</code> for commands, for example <code>/bash reload</code> or <code>/explore name/slug</code>.</div>
+        <div class="term"><div class="termout" id="termOut" aria-live="polite"></div><div class="termin"><span>&gt;</span><input type="text" id="termIn" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="/help" aria-label="Admin terminal"></div></div></div>
       <div><b>Waiting for approval</b><div class="stack" id="penList" style="margin-top:8px"></div></div>
       <div><b>Reports</b><div class="stack" id="repList" style="margin-top:8px"></div></div>
       <div><b>Accounts</b><div class="note" style="margin-top:4px">Delete removes the username and everything they made. Delete + block also stops that username from being used again. To remove their login completely, also delete them in Firebase → Authentication → Users.</div><div class="stack" id="acctList" style="margin-top:8px"></div></div>
@@ -562,6 +569,7 @@ $("#edSave").addEventListener("click", async () => {
     const base = slugify(title); slug = base; let i = 2; while (mine[slug]) slug = (base.slice(0, 26) + "-" + i++);
   }
   const key = keyOf(myName, slug), t = stamp(), up = {};
+  if (isAdmin){ draft.listed = true; $("#edList").checked = true; }   /* admin projects always appear in Explore */
   /* Saving only files the project for review. It becomes public (projects/ + gallery/) when an admin approves it. */
   up[R + "submissions/" + myName + "/" + slug] = { title:title.slice(0, 60), html:draft.html || "", css:draft.css || "", js:draft.js || "", listed:!!draft.listed, created:draft.created || t, updated:t };
   up[R + "mine/" + user.uid + "/" + slug] = { name:myName, slug, title:title.slice(0, 60), t, listed:!!draft.listed, lines:totalLines(draft), status:"pending", live:!!(mine[slug] && mine[slug].live) };
@@ -655,7 +663,7 @@ function renderAccounts(){
   });
 }
 async function adminRemove(name, slug, block, reportId, wipe, uid){
-  if (!confirm(block ? "Delete @" + name + "'s account and ALL their projects, and block the username?" : wipe ? "Delete @" + name + "'s account and ALL their projects? They could sign up again." : "Remove @" + name + "/" + slug + "?")) return;
+  if (!confirm(block ? "Delete @" + name + "'s account and ALL their projects, and block the username?" : wipe ? "Delete @" + name + "'s account and ALL their projects? They could sign up again." : "Remove @" + name + "/" + slug + "?")) return false;
   const up = {}, items = (window.__allMine || []).filter(p => p.name === name && (block || wipe || p.slug === slug));
   items.forEach(p => { up[R + "projects/" + name + "/" + p.slug] = null; up[R + "submissions/" + name + "/" + p.slug] = null; up[R + "mine/" + p.uid + "/" + p.slug] = null; up[R + "gallery/" + keyOf(name, p.slug)] = null; up[R + "pending/" + keyOf(name, p.slug)] = null; });
   if (!block && slug){ up[R + "projects/" + name + "/" + slug] = null; up[R + "submissions/" + name + "/" + slug] = null; up[R + "gallery/" + keyOf(name, slug)] = null; up[R + "pending/" + keyOf(name, slug)] = null; }
@@ -665,8 +673,123 @@ async function adminRemove(name, slug, block, reportId, wipe, uid){
     try{ const g = (await db.ref(R + "gallery").once("value")).val() || {}; Object.entries(g).forEach(([k, v]) => { if (v && v.name === name) up[R + "gallery/" + k] = null; }); }catch{}
     up[R + "usernames/" + name] = null; if (block) up[R + "blocked/" + name] = true; if (uid) up[R + "users/" + uid] = null; items.forEach(p => { up[R + "users/" + p.uid] = null; }); }
   if (reportId) up[R + "reports/" + reportId] = null;
-  try{ await db.ref().update(up); toast(block ? "@" + name + " removed and blocked" : wipe ? "@" + name + " deleted" : "Project removed"); }catch{ toast("Couldn't do that."); }
+  try{ await db.ref().update(up); toast(block ? "@" + name + " removed and blocked" : wipe ? "@" + name + " deleted" : "Project removed"); return true; }catch{ toast("Couldn't do that."); return false; }
 }
+
+/* ---- admin terminal ---- */
+const termOut = (t, cls) => { const o = $("#termOut"); const l = el("div", cls || "", t); o.appendChild(l); while (o.children.length > 300) o.firstChild.remove(); o.scrollTop = o.scrollHeight; };
+const termHist = []; let termHi = 0;
+function target(a){
+  let x = String(a || "").trim(); const i = x.indexOf("p="); if (i >= 0) x = x.slice(i + 2);
+  x = x.replace(/^@/, "").toLowerCase(); const [name, slug] = x.split("/");
+  return { name: name || "", slug: slug || "" };
+}
+const uidOf = async name => (await db.ref(R + "usernames/" + name).once("value")).val();
+async function setExplore(name, slug, on){
+  const live = await db.ref(R + "projects/" + name + "/" + slug).once("value");
+  if (!live.exists()) throw new Error("not live");
+  const d = live.val(), uid = await uidOf(name), up = {};
+  up[R + "gallery/" + keyOf(name, slug)] = on ? { name, slug, title:d.title, t:stamp() } : null;
+  if (uid && (await db.ref(R + "mine/" + uid + "/" + slug).once("value")).exists()) up[R + "mine/" + uid + "/" + slug + "/listed"] = on;
+  await db.ref().update(clean(up));
+}
+async function reloadAccounts(){
+  const un = (await db.ref(R + "usernames").once("value")).val() || {}, names = Object.keys(un).slice(0, 1000);
+  const [mineS, projS, galS, penS] = await Promise.all(["mine", "projects", "gallery", "pending"].map(k => db.ref(R + k).once("value")));
+  const mineAll = mineS.val() || {}, projAll = projS.val() || {}, gal = galS.val() || {}, pen = penS.val() || {}, up = {};
+  let fixedUsers = 0, madeMine = 0, madeGal = 0, madePen = 0, orphans = 0;
+  for (const n of names){ const u = (await db.ref(R + "users/" + un[n]).once("value")).val(); if (u !== n){ up[R + "users/" + un[n]] = n; fixedUsers++; } }
+  for (const [name, slugs] of Object.entries(projAll)){
+    const uid = un[name]; if (!uid){ orphans += Object.keys(slugs || {}).length; continue; }
+    for (const [slug, d] of Object.entries(slugs || {})){
+      if (!d || typeof d !== "object") continue;
+      const m = (mineAll[uid] || {})[slug];
+      if (!m){ up[R + "mine/" + uid + "/" + slug] = { name, slug, title:d.title || slug, t:d.updated || d.created || Date.now(), listed:!!gal[keyOf(name, slug)], lines:totalLines(d), status:"approved", live:true }; madeMine++; }
+      else if (m.listed && !gal[keyOf(name, slug)]){ up[R + "gallery/" + keyOf(name, slug)] = { name, slug, title:d.title || slug, t:d.updated || d.created || Date.now() }; madeGal++; }
+    }
+  }
+  for (const [uid, slugs] of Object.entries(mineAll)) for (const [slug, m] of Object.entries(slugs || {})){
+    if (m && m.status === "pending" && m.name && !pen[keyOf(m.name, slug)]){ up[R + "pending/" + keyOf(m.name, slug)] = { name:m.name, slug, title:m.title || slug, t:m.t || Date.now() }; madePen++; }
+  }
+  if (Object.keys(up).length) await db.ref().update(clean(up));
+  stopAll(adminL); setupAdmin();
+  return { accounts:names.length, fixedUsers, madeMine, madeGal, madePen, orphans };
+}
+const TERM = {
+  help(){
+    ["Commands (start with / or .bash if you like):",
+     "  accounts                 list every account",
+     "  projects [name]          list projects (all, or one account)",
+     "  delete <name>            delete an account and everything they made",
+     "  ban <name>               delete + block the username",
+     "  unblock <name>           let a blocked username be used again",
+     "  explore <name/slug>      make a live project public in Explore",
+     "  explore <name>           put ALL of that account's live projects in Explore",
+     "  unexplore <name/slug>    take it out of Explore (stays live)",
+     "  approve <name/slug>      approve a waiting project",
+     "  remove <name/slug>       delete one project",
+     "  reload                   repair and refresh every account (alias: sync)",
+     "  clear                    clear this screen"].forEach(l => termOut(l, "m"));
+  },
+  accounts(){
+    const a = Object.entries(window.__accts || {}).sort((x, y) => x[0].localeCompare(y[0]));
+    if (!a.length) return termOut("No accounts.", "m");
+    a.forEach(([n]) => { const c = (window.__allMine || []).filter(p => p.name === n).length; termOut("@" + n + "  (" + c + " project" + (c === 1 ? "" : "s") + ")"); });
+  },
+  projects(args){
+    const { name } = target(args[0]), list = (window.__allMine || []).filter(p => !name || p.name === name);
+    if (!list.length) return termOut("No projects.", "m");
+    list.forEach(p => termOut("@" + p.name + "/" + p.slug + "  [" + (p.status || "approved") + (p.listed ? ", in Explore" : "") + "]"));
+  },
+  async delete(args, ban){
+    const { name } = target(args[0]); if (!NAME_RE.test(name)) return termOut("Usage: " + (ban ? "ban" : "delete") + " <name>", "e");
+    const uid = await uidOf(name); if (!uid && !ban && !(window.__allMine || []).some(p => p.name === name)) return termOut("No account called @" + name + ".", "e");
+    const ok = await adminRemove(name, null, !!ban, null, true, uid);
+    termOut(ok ? "@" + name + (ban ? " deleted and blocked." : " deleted.") : "Cancelled or failed.", ok ? "ok" : "m");
+  },
+  ban(args){ return TERM.delete(args, true); },
+  async unblock(args){
+    const { name } = target(args[0]); if (!NAME_RE.test(name)) return termOut("Usage: unblock <name>", "e");
+    await db.ref(R + "blocked/" + name).remove(); termOut("@" + name + " can be used again.", "ok");
+  },
+  async explore(args, off){
+    const { name, slug } = target(args[0]); if (!NAME_RE.test(name)) return termOut("Usage: " + (off ? "unexplore" : "explore") + " <name/slug>", "e");
+    let slugs = slug ? [slug] : Object.keys((await db.ref(R + "projects/" + name).once("value")).val() || {});
+    if (!slugs.length) return termOut("@" + name + " has no live projects.", "e");
+    for (const sl of slugs){ try{ await setExplore(name, sl, !off); termOut("@" + name + "/" + sl + (off ? " removed from Explore." : " is now in Explore."), "ok"); }catch{ termOut("@" + name + "/" + sl + " isn't live yet. Try: approve " + name + "/" + sl, "e"); } }
+  },
+  unexplore(args){ return TERM.explore(args, true); },
+  async approve(args){
+    const { name, slug } = target(args[0]); if (!NAME_RE.test(name) || !SLUG_RE.test(slug)) return termOut("Usage: approve <name/slug>", "e");
+    try{ await approveItem(name, slug); termOut("@" + name + "/" + slug + " approved and live.", "ok"); }catch{ termOut("Nothing waiting at @" + name + "/" + slug + ".", "e"); }
+  },
+  async remove(args){
+    const { name, slug } = target(args[0]); if (!NAME_RE.test(name) || !SLUG_RE.test(slug)) return termOut("Usage: remove <name/slug>", "e");
+    const ok = await adminRemove(name, slug, false); termOut(ok ? "@" + name + "/" + slug + " removed." : "Cancelled or failed.", ok ? "ok" : "m");
+  },
+  async reload(){
+    termOut("Reloading every account…", "m");
+    const r = await reloadAccounts();
+    termOut("Done. " + r.accounts + " accounts checked. Fixed " + r.fixedUsers + " login record" + (r.fixedUsers === 1 ? "" : "s") + ", restored " + r.madeMine + " project record" + (r.madeMine === 1 ? "" : "s") + ", " + r.madeGal + " Explore entr" + (r.madeGal === 1 ? "y" : "ies") + ", " + r.madePen + " waiting entr" + (r.madePen === 1 ? "y" : "ies") + (r.orphans ? ". " + r.orphans + " project(s) have no owner (use remove)." : "."), "ok");
+    termOut("Anyone having trouble should refresh the page and sign in again.", "m");
+  },
+  clear(){ $("#termOut").innerHTML = ""; }
+};
+TERM.del = TERM.delete; TERM.block = TERM.ban; TERM.list = TERM.explore; TERM.public = TERM.explore; TERM.unlist = TERM.unexplore; TERM.sync = TERM.reload; TERM.ls = TERM.projects; TERM["?"] = TERM.help;
+async function runTerm(line){
+  let c = line.trim(); if (!c) return;
+  termOut("> " + c, "c"); termHist.push(c); termHi = termHist.length;
+  c = c.replace(/^[\/.]+/, "").replace(/^bash\s+/i, "").replace(/^[\/.]+/, "");
+  const parts = c.split(/\s+/), fn = TERM[(parts.shift() || "").toLowerCase()];
+  if (!isAdmin) return termOut("Admins only.", "e");
+  if (!fn) return termOut("Unknown command. Type help.", "e");
+  try{ await fn(parts); }catch(e){ termOut("That didn't work (" + ((e && (e.code || e.message)) || "error") + ").", "e"); }
+}
+$("#termIn").addEventListener("keydown", e => {
+  if (e.key === "Enter"){ const v = e.target.value; e.target.value = ""; runTerm(v); }
+  else if (e.key === "ArrowUp" && termHist.length){ termHi = Math.max(0, termHi - 1); e.target.value = termHist[termHi] || ""; e.preventDefault(); }
+  else if (e.key === "ArrowDown"){ termHi = Math.min(termHist.length, termHi + 1); e.target.value = termHist[termHi] || ""; e.preventDefault(); }
+});
 
 /* ---- boot ---- */
 document.title = APP_NAME + " · Write code. Get a link.";

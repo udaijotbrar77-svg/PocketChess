@@ -1,6 +1,11 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Golf Stars</title>
+<meta name="description" content="Golf Stars: a free 3D golf game. Beat 30 levels, unlock skins, or challenge a friend or the computer.">
+<meta name="theme-color" content="#2e7d32">
+<meta property="og:title" content="Golf Stars">
+<meta property="og:description" content="A free 3D golf game with 30 levels, wind, hazards and versus modes.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Ctext y=%27.9em%27 font-size=%2790%27%3E%E2%9B%B3%3C/text%3E%3C/svg%3E">
 <meta name="claude:search" content="Golf Stars is a 3D golf game with 30 levels. Pick a golf star, a random human or a photo of yourself, time the strength bar and angle bar, and switch between first person and spectator camera. Looks like a bright low-poly golf arcade game with zoom replays on long shots.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
@@ -11,7 +16,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:#87ceeb;font-family:sy
 canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 .p{background:var(--panel);border-radius:14px;padding:8px 12px;position:fixed}
 #top{top:calc(env(safe-area-inset-top,0px) + 8px);left:8px;right:8px;display:flex;gap:8px;justify-content:space-between;align-items:center;font-weight:600;font-size:14px}
-button{font:inherit;font-weight:700;border:0;border-radius:12px;padding:10px 14px;background:var(--acc);color:#222}
+button{touch-action:manipulation;font:inherit;font-weight:700;border:0;border-radius:12px;padding:10px 14px;background:var(--acc);color:#222}
 button.g{background:#fff3;color:var(--ink)}
 button.sel{outline:3px solid var(--acc)}
 .sw{width:52px;height:40px;padding:2px;font-size:10px;color:#fff;text-shadow:0 0 3px #000}.sw:disabled{opacity:.45}
@@ -50,18 +55,14 @@ const BC=[0xffffff,0xffee58,0xff7043,0x4fc3f7,0xba68c8,0x66bb6a,0xf06292,0x21212
 const CC=[0x9e9e9e,0x8d6e63,0xef5350,0x42a5f5,0x66bb6a,0xffca28,0xab47bc,0x26c6da,0xff7043,0x212121,0xec407a,0x9ccc65,0x5c6bc0,0xffd54f,0x00e676,0xe040fb];
 const STARS=[{n:'Ace Rivera',sh:0xe53935,sk:0xf1c27d,h:0x222222},{n:'Mia Chen',sh:0x1e88e5,sk:0xe0ac69,h:0x111111},{n:'Jack Holloway',sh:0xfdd835,sk:0xffdbac,h:0xb5651d},{n:'Zara Okafor',sh:0x8e24aa,sk:0x8d5524,h:0x111111},{n:'Leo Santos',sh:0x43a047,sk:0xc68642,h:0x3b2a1a}];
 const TH=[{n:'Sunny Meadow',sky:0x87ceeb,g:0x3c9a3c,f:0x5cbf4a,t:0x1f6b2a},{n:'Desert Dunes',sky:0xf2d49b,g:0xd9b36a,f:0xe8c985,t:0x6b8e23},{n:'Snowy Peak',sky:0xcfe8f5,g:0xe3eef2,f:0xffffff,t:0x2e6b4f},{n:'Midnight Links',sky:0x0b1030,g:0x1d4d2b,f:0x2b6b3a,t:0x0f3320},{n:'Autumn Valley',sky:0xf5b87a,g:0x8a6a2f,f:0xa8883a,t:0xc0501e}];
-let repOn=false,mus=true,lv=1,lives=3,cleared=0,view='fp',st='menu',who=STARS[0],bI=0,cI=0,pv=0,av=90,tm=0,path=[],pi=0,res=0,faceTex=null,photo='',rate=1,replayed=false,swT=0,C=null,ballWas=null;
-let best={};
-try{const sv=JSON.parse(localStorage.getItem('golfstars')||'{}');cleared=+sv.cleared||0;bI=+sv.bI||0;cI=+sv.cI||0;repOn=!!sv.repOn;mus=sv.mus!==false;best=sv.best&&typeof sv.best=='object'?sv.best:{};if(sv.lv>=1&&sv.lv<=30)lv=Math.min(+sv.lv,cleared+1)}catch(e){}
-const nBall=()=>Math.min(16,1+Math.ceil(cleared/2)),nStick=()=>Math.min(16,1+Math.floor(cleared/2));
-if(bI>=nBall()||bI<0)bI=0;if(cI>=nStick()||cI<0)cI=0;
-function save(){try{localStorage.setItem('golfstars',JSON.stringify({cleared,bI,cI,repOn,mus,best,lv}))}catch(e){}}
-let rH='',viewOnly=false,WX=0,WZ=0,HZ=[],vs=null,soloLv=1,myWho=null,oppWho=null;
+let lv=1,lives=3,cleared=0,view='fp',st='menu',who=STARS[0],bI=0,cI=0,pv=0,av=90,tm=0,path=[],pi=0,res=0,faceTex=null,photo='',rate=1,replayed=false,swT=0,C=null,ballWas=null;
+try{cleared=JSON.parse(localStorage.getItem('golfstars')||'{}').cleared||0}catch(e){}
+let repOn=false,rH='',viewOnly=false,WX=0,WZ=0,HZ=[],vs=null,soloLv=1,myWho=null,oppWho=null;
 const rng=s=>()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
 const zn=(x,z)=>{for(const h of HZ)if((x-h.x)**2+(z-h.z)**2<h.r*h.r)return h.t;return 0};
 const tgt=l=>5+5*l, tri=x=>1-Math.abs(((x%2)+2)%2-1);
 const sk=(A,k,cur,n,m)=>A.map((c,i)=>`<button class="sw ${i==cur?'sel':''}" data-${k}="${i}" ${i>=n?'disabled':''} style="background:#${c.toString(16).padStart(6,'0')}">${i>=n?'🔒L'+(m==1?2*i-1:2*i):''}</button>`).join('');
-const R=new THREE.WebGLRenderer({canvas:$('c'),antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,2));
+let R;try{R=new THREE.WebGLRenderer({canvas:$('c'),antialias:true})}catch(e){document.body.innerHTML='<p style="padding:24px;font-size:18px">Sorry, this game needs WebGL (3D graphics). Try another browser or device.</p>';throw e}R.setPixelRatio(Math.min(devicePixelRatio,2));
 const S=new THREE.Scene(),cam=new THREE.PerspectiveCamera(60,1,.1,1500);
 function rs(){R.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}addEventListener('resize',rs);rs();
 S.add(new THREE.HemisphereLight(0xffffff,0x667766,.95));
@@ -76,12 +77,20 @@ const sg=new THREE.CylinderGeometry(.018,.018,1.1,6);sg.rotateX(Math.PI/2);sg.tr
 sw.add(new THREE.Mesh(sg,M(0xcccccc)));
 const ch=new THREE.Mesh(new THREE.BoxGeometry(.1,.07,.26),M(0x9e9e9e));ch.position.z=1.1;sw.add(ch);
 const wt=(()=>{const c=document.createElement('canvas');c.width=64;c.height=64;const x=c.getContext('2d');x.fillStyle='#2a3342';x.fillRect(0,0,64,64);for(let i=0;i<4;i++)for(let j=0;j<4;j++){x.fillStyle=Math.random()<.6?'#ffd98a':'#46556e';x.fillRect(i*16+4,j*16+4,8,9)}const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;return t})();
-let SG=null,SGk=-1;
 function scenery(t){const r=Math.random;
-  for(let i=0;i<10;i++){const h=90+r()*120,m=new THREE.Mesh(new THREE.ConeGeometry(70+r()*60,h,5),M(new THREE.Color(t.t).lerp(new THREE.Color(0xffffff),.35).getHex()));m.position.set(-520+i*115+r()*40,h/2,-660);SG.add(m)}
-  for(let i=0;i<14;i++){const g=new THREE.Group();for(let k=0;k<3;k++){const s=new THREE.Mesh(new THREE.SphereGeometry(8+r()*6,8,6),new THREE.MeshBasicMaterial({color:0xffffff}));s.position.set(k*10,r()*3,0);g.add(s)}g.position.set(-300+r()*600,70+r()*30,-100-r()*500);g.scale.y=.5;SG.add(g)}
-  for(let i=0;i<2;i++){const p=new THREE.Mesh(new THREE.CircleGeometry(14,24),M(0x3a8fd6));p.rotation.x=-Math.PI/2;p.position.set(i?-34:34,.03,-120-i*140);SG.add(p)}
-}
+ if(t.city){
+  for(let i=0;i<70;i++){const s=i%2?1:-1,w=8+r()*8,h=18+r()*70,d=8+r()*6,x=s*(24+w/2+r()*14),z=-(i>>1)*16-r()*6;const tx=wt.clone();tx.needsUpdate=true;tx.repeat.set(w/6,h/6);
+   const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshLambertMaterial({map:tx,color:new THREE.Color().setHSL(.55+r()*.15,.25,.6+r()*.3)}));b.position.set(x,h/2,z);C.add(b)}
+  for(let d=15;d<=520;d+=30)for(const s of[-1,1]){const p=new THREE.Mesh(new THREE.CylinderGeometry(.08,.1,6,6),M(0x333333));p.position.set(s*19.5,3,-d);const l=new THREE.Mesh(new THREE.SphereGeometry(.4,8,6),new THREE.MeshBasicMaterial({color:0xfff2a0}));l.position.set(s*19.5,6.2,-d);C.add(p,l)}
+  {const sn=new THREE.Mesh(new THREE.CircleGeometry(60,32),new THREE.MeshBasicMaterial({color:0xffe0a0,fog:false}));sn.position.set(0,90,-690);C.add(sn)}
+  for(let i=0;i<16;i++){const s=i%2?1:-1,cb=new THREE.Mesh(new THREE.BoxGeometry(2,.9,4.2),M(new THREE.Color().setHSL(r(),.7,.5).getHex()));cb.position.set(s*(28+r()*3),.5,-20-r()*480);const rf=new THREE.Mesh(new THREE.BoxGeometry(1.7,.6,2.2),M(0x222a33));rf.position.set(cb.position.x,1.15,cb.position.z);C.add(cb,rf)}
+  for(let z=0;z>-540;z-=14)for(const s of[-1,1]){const m=new THREE.Mesh(new THREE.PlaneGeometry(.5,6),new THREE.MeshBasicMaterial({color:0xffd84a}));m.rotation.x=-Math.PI/2;m.position.set(s*26,.03,z);C.add(m)}
+ }else{
+  for(let i=0;i<10;i++){const h=90+r()*120,m=new THREE.Mesh(new THREE.ConeGeometry(70+r()*60,h,5),M(new THREE.Color(t.t).lerp(new THREE.Color(0xffffff),.35).getHex()));m.position.set(-520+i*115+r()*40,h/2,-660);C.add(m)}
+  for(let i=0;i<14;i++){const g=new THREE.Group();for(let k=0;k<3;k++){const s=new THREE.Mesh(new THREE.SphereGeometry(8+r()*6,8,6),new THREE.MeshBasicMaterial({color:0xffffff}));s.position.set(k*10,r()*3,0);g.add(s)}g.position.set(-300+r()*600,70+r()*30,-100-r()*500);g.scale.y=.5;C.add(g)}
+  for(let i=0;i<8;i++){const s=i%2?1:-1,b=new THREE.Mesh(new THREE.CylinderGeometry(5+r()*3,5+r()*3,.06,20),M(0xe8d9a0));b.position.set(s*(12+r()*4),.04,-40-r()*400);C.add(b)}
+  for(let i=0;i<2;i++){const p=new THREE.Mesh(new THREE.CircleGeometry(14,24),M(0x3a8fd6));p.rotation.x=-Math.PI/2;p.position.set(i?-34:34,.03,-120-i*140);C.add(p)}
+ }}
 function mkHaz(T){HZ=[];const r=vs?rng(vs.seed+vs.round):Math.random,mx=Math.min(8,lv*.3);
  WX=lv<3?0:(r()*2-1)*mx;WZ=lv<5?0:(r()*2-1)*mx*.5;
  const nw=lv<4?0:Math.min(4,lv>>2),ns=lv<3?0:Math.min(5,lv/3|0);
@@ -92,8 +101,7 @@ function mkHaz(T){HZ=[];const r=vs?rng(vs.seed+vs.round):Math.random,mx=Math.min
  $('wind').innerHTML=sp<.3?'Wind: calm':`Wind ${sp.toFixed(1)} m/s <span style="display:inline-block;font-size:20px;transform:rotate(${a}deg)">↑</span>`}
 function build(){
  if(C)S.remove(C);C=new THREE.Group();S.add(C);
- const ti=(lv-1)%TH.length,t=TH[ti],T=vs?9999:tgt(lv);mkHaz(vs?150:T);
- if(ti!==SGk){if(SG)S.remove(SG);SG=new THREE.Group();S.add(SG);SGk=ti;scenery(t)}S.background=new THREE.Color(t.sky);S.fog=new THREE.Fog(t.sky,90,700);
+ const t=TH[(lv-1)%TH.length],T=vs?9999:tgt(lv);mkHaz(vs?150:T);S.background=new THREE.Color(t.sky);S.fog=new THREE.Fog(t.sky,90,700);
  const g=new THREE.Mesh(new THREE.PlaneGeometry(1400,1400),M(t.g));g.rotation.x=-Math.PI/2;C.add(g);
  const f=new THREE.Mesh(new THREE.PlaneGeometry(36,560),M(t.f));f.rotation.x=-Math.PI/2;f.position.set(0,.02,-260);C.add(f);
  const b=new THREE.Mesh(new THREE.PlaneGeometry(36,1.4),new THREE.MeshBasicMaterial({color:0xffe600}));b.rotation.x=-Math.PI/2;b.position.set(0,.05,-T);C.add(b);
@@ -152,11 +160,11 @@ function snd(k){if(!au())return;try{
  else if(k=='hit'){nz(.08,2500,800,1);tn(160,0,.15,'sine',.7,50)}
  else if(k=='cheer')[523,659,784,1047].forEach((f,i)=>tn(f,i*.12,.25,'triangle',.3));
  else tn(260,0,.4,'sawtooth',.2,90)}catch(e){}}
-let mI=null,mS=0;const MEL=[0,2,4,7,4,2,4,9,7,4,2,0,2,4,2,-3],BAS=[0,0,-5,-5,-3,-3,-7,-7];
+let mus=true,mI=null,mS=0;const MEL=[0,2,4,7,4,2,4,9,7,4,2,0,2,4,2,-3],BAS=[0,0,-5,-5,-3,-3,-7,-7];
 function mTick(){if(!mus||!AC)return;const s=mS++;tn(261.63*2**(MEL[s%16]/12),0,.4,'triangle',.07);if(s%2==0)tn(130.81*2**(BAS[(s>>1)%8]/12),0,.6,'sine',.12);if(s%4==0)nz(.05,6000,7000,.03)}
 function mStart(){au();if(mI||!mus)return;mI=setInterval(mTick,300)}
 function mStop(){clearInterval(mI);mI=null}
-$('ms').onclick=()=>{mus=!mus;$('ms').textContent=mus?'🎵':'🔇';save();mus?mStart():mStop()};$('ms').textContent=mus?'🎵':'🔇';
+$('ms').onclick=()=>{mus=!mus;$('ms').textContent=mus?'🎵':'🔇';mus?mStart():mStop()};
 function act(){if(vs&&vs.mode=='cpu'&&vs.cur==1)return;au();mStart();if(st=='power'||st=='angle')snd('tick');
  if(st=='idle'){st='power';tm=0;bars('p');btn('Lock strength')}
  else if(st=='power'){st='angle';tm=0;bars('a');btn('Lock angle')}
@@ -169,19 +177,21 @@ $('cf').onclick=()=>{if(st!='confirm')return;snd('whoosh');toast('');bars();btn(
 $('vw').onclick=()=>{view=view=='fp'?'sp':'fp';$('vw').textContent='View: '+(view=='fp'?'First person':'Spectator 3D')};
 $('mn').onclick=()=>{if(vs&&(st=='idle'||st=='power'||st=='angle'||st=='confirm')){leaveVs();return}if(st=='idle'||st=='power'||st=='angle'||st=='confirm')menu()};
 function end(){
- st='result';if(vs){vsEnd();return}const T=tgt(lv),ok=res>=T;const pb=best[lv]||0,nb2=res>pb;if(nb2)best[lv]=Math.round(res*10)/10;snd(ok?'cheer':'bad');let h,t='You hit '+res.toFixed(1)+' m (needed '+T+' m).';if(path.length&&path[path.length-1][1]<.1)t='Splash! Your ball landed in the water. '+t;if(nb2&&pb)t+=' New best for this level!';else if(pb)t+=' Level best: '+pb+' m.';
- if(ok){h='Level '+lv+' complete!';if(lv>cleared){cleared=lv;t+=lv%2?' New ball skin unlocked!':' New golf stick skin unlocked!';}
+ st='result';if(vs){vsEnd();return}const T=tgt(lv),ok=res>=T;snd(ok?'cheer':'bad');let h,t='You hit '+res.toFixed(1)+' m (needed '+T+' m).';if(path.length&&path[path.length-1][1]<.1)t='Splash! Your ball landed in the water. '+t;
+ if(ok){h='Level '+lv+' complete!';if(lv>cleared){cleared=lv;t+=lv%2?' New ball skin unlocked!':' New golf stick skin unlocked!';try{localStorage.setItem('golfstars',JSON.stringify({cleared}))}catch(e){}}
   if(lv<30)lv++;else t+=' You beat all 30 levels!';lives=3}
  else{h='Too short!';lives--;if(lives<=0){lv=Math.max(1,lv-1);lives=3;t+=' Out of lives, back to level '+lv+'.'}else t+=' Lives left: '+lives+'.'}
- save();rH=`<h1>${h}</h1><div>${t}</div><div class="row"><button class="g" id="rpb">Watch replay</button><button id="nx">Continue</button></div>`;showRes();
+ rH=`<h1>${h}</h1><div>${t}</div><div class="row"><button class="g" id="rpb">Watch replay</button><button id="nx">Continue</button></div>`;showRes();
 }
 function ov(h){const o=$('ov');o.innerHTML=h;o.style.display='flex'}
+const mkCode=()=>{const a='abcdefghjkmnpqrstuvwxyz23456789',u=crypto.getRandomValues(new Uint32Array(6));let s='';for(const v of u)s+=a[v%a.length];return s},hs=s=>{let h=7;for(const c of s)h=Math.imul(h,31)+c.charCodeAt(0)|0;return Math.abs(h)};
+function howTo(){ov(`<h1>How to play</h1><div style="max-width:420px;text-align:left">1. Tap <b>Start swing</b>.<br>2. Tap to stop the <b>strength bar</b> (green is strong).<br>3. Tap to stop the <b>angle bar</b> (the middle, 90°, is straight).<br>4. Tap <b>Shoot</b>.<br><br><b>Solo:</b> hit the target distance to clear the level. You have 3 lives. Wind pushes the ball sideways, sand stops it, and water ends the shot.<br><br><b>Versus:</b> 5 rounds, the highest total distance wins.</div><button id="hb">Got it</button>`);$('hb').onclick=menu}
 function vsHud(){const s=i=>vs.sc[i].reduce((a,b)=>a+(b||0),0).toFixed(0);$('lvl').textContent='Round '+Math.min(vs.round,5)+'/5';$('liv').textContent=vs.names[vs.cur];$('tg').textContent=vs.names[0]+' '+s(0)+' m · '+vs.names[1]+' '+s(1)+' m'}
 function vsMenu(){ov(`<h1>Versus</h1><div>Highest total distance over 5 rounds wins</div><div class="row"><button id="v1">2 players, same device</button></div><div>Play the computer</div><div class="row"><button id="ve">Easy</button><button id="vm">Medium</button><button id="vh">Hard</button></div><div class="row"><button id="vo">2 devices (online)</button></div><button class="g" id="vb">Back</button>`);
  $('v1').onclick=()=>startVs('local');$('ve').onclick=()=>startVs('cpu','easy');$('vm').onclick=()=>startVs('cpu','medium');$('vh').onclick=()=>startVs('cpu','hard');$('vo').onclick=onlineMenu;$('vb').onclick=menu}
 function startVs(mode,diff,seed){if(!vs){soloLv=lv;myWho=who}
  const me=myWho||who;oppWho=mode=='cpu'?{n:'Computer',sh:0x212121,sk:0xc68642,h:0x111111}:STARS[(Math.max(0,STARS.indexOf(me))+2)%5];
- vs={mode,diff,round:1,cur:0,sc:[[],[]],seed:seed||(Math.random()*1e6|0),names:mode=='local'?['Player 1','Player 2']:mode=='cpu'?['You','Computer ('+diff+')']:['You','Friend'],room:null,iv:0};
+ vs={mode,diff,round:1,cur:0,sc:[[],[]],seed:seed||(Math.random()*1e6|0),names:mode=='local'?[me.n||'Player 1',oppWho.n]:mode=='cpu'?[me.n||'You','Computer ('+diff+')']:[me.n||'You','Friend'],room:null,iv:0};
  if(mode!='online')vsTurn()}
 function vsTurn(){lv=3+2*vs.round;const n=vs.names[vs.cur];
  if(vs.mode=='cpu'&&vs.cur==1){$('ov').style.display='none';who=oppWho;mkP();idle();return}
@@ -201,20 +211,20 @@ function vsFinal(){const t=i=>vs.sc[i].reduce((a,b)=>a+(b||0),0);
  ov(`<h1>${w}</h1><div>${vs.names[0]}: ${a.toFixed(1)} m (${f(0)})</div><div>${vs.names[1]}: ${b.toFixed(1)} m (${f(1)})</div><div class="row">${vs.mode=='online'?'':'<button id="pa">Play again</button>'}<button class="g" id="ex">Menu</button></div>`);
  if($('pa'))$('pa').onclick=()=>startVs(vs.mode,vs.diff);$('ex').onclick=leaveVs}
 function leaveVs(){if(vs){clearInterval(vs.iv);try{if(vs.conn)vs.conn.close();if(vs.peer)vs.peer.destroy()}catch(e){}}vs=null;lv=soloLv;who=myWho||who;mkP();menu()}
-function onlineMenu(){ov(`<h1>Play online</h1><div>One of you creates a room and the other types its code. Both of you need this page open at the same time.</div><div class="row"><button id="oc">Create room</button></div><div class="row"><input id="ci" inputmode="numeric" maxlength="6" placeholder="6-digit code" style="font-size:18px;padding:10px;border-radius:10px;border:0;width:130px;text-align:center"><button id="oj">Join</button></div><div id="oi"></div><button class="g" id="ob">Back</button>`);
- $('oc').onclick=()=>goOnline(String(100000+Math.random()*900000|0),true);$('oj').onclick=()=>{const c=$('ci').value.trim();if(/^\d{6}$/.test(c))goOnline(c,false);else $('oi').textContent='Type the 6-digit code.'};$('ob').onclick=vsMenu}
-function goOnline(code,host){startVs('online',null,+code);
+function onlineMenu(){ov(`<h1>Play online</h1><div>One of you creates a room and the other types its code. Both of you need this page open at the same time.</div><div class="row"><button id="oc">Create room</button></div><div class="row"><input id="ci" inputmode="text" maxlength="6" autocapitalize="off" autocomplete="off" placeholder="6-character code" style="font-size:18px;padding:10px;border-radius:10px;border:0;width:170px;text-align:center"><button id="oj">Join</button></div><div id="oi"></div><button class="g" id="ob">Back</button>`);
+ $('oc').onclick=()=>goOnline(mkCode(),true);$('oj').onclick=()=>{const c=$('ci').value.trim().toLowerCase();if(/^[a-z0-9]{6}$/.test(c))goOnline(c,false);else $('oi').textContent='Type the 6-character code.'};$('ob').onclick=vsMenu}
+function goOnline(code,host){startVs('online',null,hs(code));
  ov(`<h1>Room ${code}</h1><div id="oi">Connecting…</div><button class="g" id="ob">Cancel</button>`);$('ob').onclick=leaveVs;
  const say=t=>{const e=$('oi');if(e)e.textContent=t};
  if(typeof Peer=='undefined'){say('Could not load the online connection. Check your internet and try again.');return}
  const id='golfstars-'+code;let p;
  try{p=new Peer(host?id:undefined)}catch(e){say('Could not start online play.');return}
  vs.peer=p;
- const hook=c=>{vs.conn=c;c.on('data',d=>{if(!vs)return;if(d&&d.full){say('That room already has two players.');try{c.close()}catch(e){}return}const a=d&&d.sc;if(!Array.isArray(a))return;vs.sc[1]=a.slice(0,5).map(x=>Math.max(0,Math.min(400,+x||0)));vsHud();if(vs.waiting&&vs.sc[1].length>=5)vsFinal()});
+ const hook=c=>{vs.conn=c;c.on('data',d=>{if(!vs)return;const a=d&&d.sc;if(!Array.isArray(a))return;vs.sc[1]=a.slice(0,5).map(x=>Math.max(0,Math.min(400,+x||0)));vsHud();if(vs.waiting&&vs.sc[1].length>=5)vsFinal()});
   const go=()=>{if(vs&&!vs.started){vs.started=true;vsTurn()}shareSc()};if(c.open)go();else c.on('open',go);
   c.on('close',()=>{if(vs&&!vs.waiting&&vs.sc[1].length<5)toast('Your friend left the game',3000)})};
  p.on('error',e=>say(e&&e.type=='unavailable-id'?'That code is already in use. Go back and create a new room.':e&&e.type=='peer-unavailable'?'No room with that code. Check it and try again.':'Connection problem. Try again.'));
- if(host){p.on('open',()=>say('Waiting for your friend… give them code '+code));p.on('connection',c=>{if(vs&&vs.conn&&vs.conn.open){const no=()=>{try{c.send({full:1})}catch(e){}setTimeout(()=>{try{c.close()}catch(e){}},300)};if(c.open)no();else c.on('open',no);return}hook(c)})}
+ if(host){p.on('open',()=>say('Waiting for your friend… give them code '+code));p.on('connection',hook)}
  else p.on('open',()=>{say('Joining room…');hook(p.connect(id,{reliable:true}))});
  vs.iv=setInterval(shareSc,3000)}
 async function goOnlineOld(code,host){startVs('online',null,+code);
@@ -230,22 +240,22 @@ async function goOnlineOld(code,host){startVs('online',null,+code);
 function showRes(){ov(rH);$('nx').onclick=()=>{$('ov').style.display='none';(vs?vsNext:idle)()};$('rpb').onclick=()=>{$('ov').style.display='none';viewOnly=true;st='replay';pi=0;btn('Skip replay');toast('REPLAY · '+res.toFixed(0)+' m')}}
 function coll(){const nb=Math.min(16,1+Math.ceil(cleared/2)),nc=Math.min(16,1+Math.floor(cleared/2));
  ov(`<h1>Collection</h1><div>Balls (${nb}/16)</div><div class="row">${sk(BC,'b',bI,nb,1)}</div><div>Golf sticks (${nc}/16)</div><div class="row">${sk(CC,'c',cI,nc,2)}</div><button id="bkm">Back</button>`);
- document.querySelectorAll('[data-b]').forEach(b=>b.onclick=()=>{bI=+b.dataset.b;ball.material.color.setHex(BC[bI]);save();coll()});
- document.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{cI=+b.dataset.c;ch.material.color.setHex(CC[cI]);save();coll()});
+ document.querySelectorAll('[data-b]').forEach(b=>b.onclick=()=>{bI=+b.dataset.b;ball.material.color.setHex(BC[bI]);coll()});
+ document.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{cI=+b.dataset.c;ch.material.color.setHex(CC[cI]);coll()});
  $('bkm').onclick=menu}
 function menu(){
  const nb=Math.min(16,1+Math.ceil(cleared/2)),nc=Math.min(16,1+Math.floor(cleared/2));
- let h='<h1>Golf Stars</h1><div>Choose your player</div><div class="row">';
+ let h='<h1>⛳ Golf Stars</h1><div>Pick your player, beat 30 levels or challenge a friend</div><div class="row">';
  STARS.forEach((s,i)=>h+=`<button class="g ${who==s?'sel':''}" data-s="${i}">${s.n}</button>`);
- h+=`<button class="g" id="rh">Random human</button><label><button class="g" onclick="this.nextElementSibling.click()">Take a picture of yourself</button><input id="sf" type="file" accept="image/*" capture="user" hidden></label></div><div class="row"><button class="g" id="col">Collection</button><button id="vsb">Versus</button><button class="g" id="rp">Auto replay at 100 m: ${repOn?'On':'Off'}</button></div><div>Pick a level</div><div class="row" id="lg">`;
+ h+=`<button class="g" id="rh">Random human</button><label><button class="g" onclick="this.nextElementSibling.click()">Take a picture of yourself</button><input id="sf" type="file" accept="image/*" capture="user" hidden></label></div><small style="opacity:.8">Your picture stays on your device.</small><div class="row"><button class="g" id="col">Collection</button><button id="vsb">Versus</button><button class="g" id="hw">How to play</button><button class="g" id="rp">Auto replay at 100 m: ${repOn?'On':'Off'}</button></div><div>Pick a level</div><div class="row" id="lg">`;
  for(let i=1;i<=30;i++)h+=`<button class="g ${i==lv?'sel':''}" data-l="${i}" ${i>cleared+1?'disabled':''}>${i}</button>`;
  h+='</div><button id="go">Play</button>';ov(h);
  document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{who=STARS[b.dataset.s];mkP();menu()});
- document.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>{lv=+b.dataset.l;lives=3;save();menu()});
+ document.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>{lv=+b.dataset.l;lives=3;menu()});
  $('rh').onclick=()=>{const r=a=>a[Math.random()*a.length|0];who={n:'Random human',sh:Math.random()*0xffffff|0,sk:r([0xf1c27d,0xe0ac69,0x8d5524,0xffdbac,0xc68642]),h:r([0x111111,0xb5651d,0x3b2a1a,0xd4a017])};mkP();menu()};
- $('sf').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const z=Math.min(im.width,im.height),cv=document.createElement('canvas');cv.width=cv.height=256;cv.getContext('2d').drawImage(im,(im.width-z)/2,(im.height-z)/2,z,z,0,0,256,256);photo=cv.toDataURL('image/jpeg',.85);faceTex=new THREE.CanvasTexture(cv);who={n:'You',sh:0x00acc1,sk:0xf1c27d,h:0x333333,photo:1};mkP();menu()};im.onerror=()=>toast('Could not read that picture',2500);im.src=r.result};r.readAsDataURL(f)};
- $('col').onclick=coll;$('vsb').onclick=vsMenu;$('rp').onclick=()=>{repOn=!repOn;save();menu()};
- $('go').onclick=()=>{save();mStart();$('ov').style.display='none';mkP();idle()};
+ $('sf').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{photo=r.result;const im=new Image();im.onload=()=>{faceTex=new THREE.Texture(im);faceTex.needsUpdate=true;who={n:'You',sh:0x00acc1,sk:0xf1c27d,h:0x333333,photo:1};mkP();menu()};im.src=photo};r.readAsDataURL(f)};
+ $('col').onclick=coll;$('vsb').onclick=vsMenu;$('hw').onclick=howTo;$('rp').onclick=()=>{repOn=!repOn;menu()};
+ $('go').onclick=()=>{mStart();$('ov').style.display='none';mkP();idle()};
 }
 const lk=new THREE.Vector3(0,.9,-30),tp=new THREE.Vector3();
 function camU(){const b=ball.position;
@@ -269,5 +279,5 @@ let last=performance.now();
    if(st=='fly'&&res>=100&&!replayed&&repOn){replayed=true;st='replay';pi=0;btn('Skip replay');toast('REPLAY · '+res.toFixed(0)+' m!');}
    else{toast('');if(st=='replay')ball.position.set(...path[path.length-1]);st='fin';if(viewOnly){viewOnly=false;setTimeout(showRes,300)}else setTimeout(end,700)}}}
  camU();R.render(S,cam)})(last);
-menu();build();mkP();
+menu();build();mkP();try{if(!localStorage.getItem('gsHow')){localStorage.setItem('gsHow','1');howTo()}}catch(e){}
 </script></body></html>

@@ -134,6 +134,7 @@
       <button class="pill" data-diff="legend" aria-pressed="false">Legend</button>
     </div>
     <div class="note" id="diffNote" style="font-size:.8rem;color:var(--muted);margin-top:6px"></div>
+    <div id="setBox">
     <h3 class="sec">Settings</h3>
     <div class="row2">
       <label class="f">Graphics<select id="sQuality"><option value="high">High</option><option value="medium">Medium</option><option value="low">Low (fastest)</option></select></label>
@@ -142,6 +143,7 @@
     </div>
     <h3 class="sec">Controls</h3>
     <div class="keys" id="keysList"></div>
+    </div>
   </div>
 
   <div class="panel small" id="pPause" hidden>
@@ -881,6 +883,7 @@ function onShotEnd(s){
     if (G.buzzer){ endGame(); return; }
   }
   hudUpdate(true);
+  if (s.scored && G.streak > 0 && G.streak % 3 === 0 && !G.over) startDunk();
 }
 events.onRelease = onRelease; events.onScore = onScore; events.onShotEnd = onShotEnd;
 events.onBallBack = () => { if (G.mode === "three" && ball.state === "held") ballMesh.material.emissive.setHex(moneyBall() ? 0x6a4a00 : 0x000000); };
@@ -900,11 +903,11 @@ function endGame(){
   const rows = [["Shots", G.makes + " / " + G.attempts], ["Accuracy", acc + "%"], ["Swishes", G.swishes], ["Best streak", G.bestStreak]];
   if (G.mode === "game") rows.push(["Threes", G.threes], ["Blocked", G.blocks], ["Turnovers", G.turnovers]);
   $("#rStats").innerHTML = rows.map(r => "<div><b>" + r[1] + "</b><span>" + r[0] + "</span></div>").join("");
-  setTimeout(() => { if (document.pointerLockElement) document.exitPointerLock(); $("#menu").hidden = false; $("#pTitle").hidden = true; $("#pPause").hidden = true; $("#pResult").hidden = false; refreshBest(); }, 1100);
+  setTimeout(() => { if (document.pointerLockElement) document.exitPointerLock(); $("#menu").hidden = false; boxTo(false); $("#pTitle").hidden = true; $("#pPause").hidden = true; $("#pResult").hidden = false; refreshBest(); }, 1100);
   toast(G.mode === "game" ? "FINAL!" : "DONE!", "gold", 1500);
 }
 function refreshBest(){
-  $("#bGame").textContent = BEST.game ? "Best " + BEST.game : ""; $("#bThree").textContent = BEST.three ? "Best " + BEST.three + " / 30" : ""; $("#bFt").textContent = BEST.ft ? "Best " + BEST.ft + " / 10" : "";
+  $("#bGame").textContent = BEST.game ? "Best " + BEST.game : ""; $("#bThree").textContent = BEST.three ? "Best " + BEST.three : ""; $("#bFt").textContent = BEST.ft ? "Best " + BEST.ft : "";
 }
 
 let clockAcc = 0;
@@ -946,6 +949,72 @@ function hudUpdate(force){
 }
 
 /* =====================================================================
+   SLAM DUNK CINEMATIC (every 3rd make in a row)
+   ===================================================================== */
+const dunk = { active: false, t: 0, hit: false, S: new V3(), E: new V3(), yaw: 0, pitch: 0, streak: 0, bv: 0, shake: 0 };
+const smooth = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
+function startDunk(){
+  Object.assign(dunk, { active: true, t: 0, hit: false, yaw: P.yaw, pitch: P.pitch, streak: G.streak, bv: 0, shake: 0 });
+  dunk.S.set(P.x, EYE + P.y, P.z);
+  const dx = HOOP.x - P.x, dz = HOOP.z - P.z, d = Math.hypot(dx, dz) || 1;
+  dunk.E.set(HOOP.x - dx / d * 0.05, RIM_Y + 0.95, HOOP.z + 0.72 * (dz / d < 0 ? 1 : 1));
+  dunk.E.x = HOOP.x + (P.x > 0 ? 0.25 : -0.25) * 0.3;
+  cancelCharge(); ball.state = "dunk"; ballMesh.visible = true;
+  $("#cross").style.display = "none"; $("#contest").style.display = "none";
+  toast("🔥 " + dunk.streak + " IN A ROW", "gold", 1700); sfx.fire();
+}
+const DT = { crouch: 0.5, fly: 1.2, slam: 0.3, hang: 0.9, back: 0.9 };
+function updateDunk(realDt){
+  const T1 = DT.crouch, T2 = T1 + DT.fly, T3 = T2 + DT.slam, T4 = T3 + DT.hang, T5 = T4 + DT.back;
+  const slow = dunk.t > T2 - 0.12 && dunk.t < T3 + 0.45 ? 0.38 : 1, dt = realDt * slow;
+  dunk.t += dt; const t = dunk.t, S0 = dunk.S, E = dunk.E;
+  const fwd0 = new V3(-Math.sin(dunk.yaw) * Math.cos(dunk.pitch), Math.sin(dunk.pitch), -Math.cos(dunk.yaw) * Math.cos(dunk.pitch));
+  const look0 = S0.clone().addScaledVector(fwd0, 10), lookRim = new V3(HOOP.x, RIM_Y - 0.35, HOOP.z - 0.05);
+  const pos = new V3(), look = new V3(); let roll = 0, fov = camera.aspect < 0.8 ? 86 : 75;
+  if (t < T1){                                           /* crouch + wind-up */
+    const k = smooth(t / T1); pos.copy(S0); pos.y -= Math.sin(k * Math.PI) * 0.35; look.copy(look0); look.y -= Math.sin(k * Math.PI) * 0.5; fov += k * 6;
+  } else if (t < T2){                                    /* take-off and flight to the rim */
+    const u = (t - T1) / DT.fly, e = u * u * (3 - 2 * u) * 0.35 + u * u * u * 0.65;   /* accelerates into the rim */
+    pos.lerpVectors(S0, E, e); pos.y += Math.sin(Math.min(1, u * 1.15) * Math.PI) * (1.2 + S0.distanceTo(E) * 0.12) * (1 - u * 0.55);
+    look.lerpVectors(look0, lookRim, smooth(u * 1.25)); roll = Math.sin(u * Math.PI * 2) * 0.22 * (1 - u); fov += 6 + u * 24;
+    dunk.shake = u * 0.015;
+  } else if (t < T3){                                    /* the slam */
+    pos.copy(E); pos.y -= smooth((t - T2) / DT.slam) * 0.25; look.copy(lookRim); look.y -= 0.3; fov += 30 - smooth((t - T2) / DT.slam) * 8;
+  } else if (t < T4){                                    /* hang on the rim */
+    const u = (t - T3) / DT.hang; pos.copy(E); pos.y = E.y - 0.25 - Math.sin(u * Math.PI * 2.2) * 0.06; pos.z += Math.sin(u * 3) * 0.03; look.copy(lookRim); look.y -= 0.35; fov += 22 * (1 - smooth(u));
+    roll = Math.sin(u * 6) * 0.025 * (1 - u);
+  } else {                                               /* drop back to the court */
+    const u = smooth((t - T4) / DT.back); pos.lerpVectors(E, S0, u); pos.y += Math.sin(u * Math.PI) * 0.5; look.lerpVectors(lookRim, look0, u); fov += 8 * (1 - u);
+  }
+  /* impact */
+  if (!dunk.hit && t >= T2 + 0.05){
+    dunk.hit = true; dunk.shake = 0.12; rimShake = 1; boardGlow = 1; hoopA.netObj.amp = 1; crowd.excite = 1.4; flashScreen("#ffd23f", 0.55); sfx.dunk(); sfx.swish(true);
+    const bonus = 5 * Math.max(1, Math.round(dunk.streak / 3)); G.score += bonus; dunk.bonus = bonus; hudUpdate(true);
+    toast("SLAM DUNK! +" + bonus, "gold", 1800); sb.msg = "SLAM DUNK!"; sb.dirty = true;
+    dunk.bv = -4;
+  }
+  dunk.shake *= Math.exp(-5 * realDt);
+  const sh = dunk.shake; if (sh > 0.001){ pos.x += (Math.random() - 0.5) * sh; pos.y += (Math.random() - 0.5) * sh; pos.z += (Math.random() - 0.5) * sh; }
+  camera.position.copy(pos); camera.lookAt(look); camera.rotateZ(roll);
+  if (Math.abs(camera.fov - fov) > 0.05){ camera.fov = fov; camera.updateProjectionMatrix(); }
+  /* the ball: in two hands overhead, then through the hoop and down */
+  if (!dunk.hit){
+    camera.updateMatrixWorld(); const up = t < T1 ? -0.4 : lerp(-0.2, 0.18, smooth((t - T1) / (T2 - T1)));
+    tmpA.set(t < T2 ? 0.12 : 0.06, up, -0.5); camera.localToWorld(tmpA); ball.p.copy(tmpA); ball.v.set(0, 0, 0);
+  } else { dunk.bv += G0 * dt * 0.6; ball.p.x = lerp(ball.p.x, HOOP.x, 0.2); ball.p.z = lerp(ball.p.z, HOOP.z, 0.2); ball.p.y = Math.max(BALL_R, ball.p.y + dunk.bv * dt); if (ball.p.y <= BALL_R){ dunk.bv = Math.abs(dunk.bv) * 0.45; if (dunk.bv < 0.4) dunk.bv = 0; } }
+  if (!dunk.hit && t > T2 - 0.2){ ball.p.lerp(tmpB.set(HOOP.x, RIM_Y + 0.42, HOOP.z), smooth((t - (T2 - 0.2)) / 0.25)); }
+  ballMesh.position.copy(ball.p); ballMesh.rotation.x += dt * 3;
+  if (t >= T5) endDunk();
+}
+function endDunk(){
+  dunk.active = false; camera.rotation.z = 0; camera.fov = camera.aspect < 0.8 ? 86 : 75; camera.updateProjectionMatrix();
+  P.yaw = dunk.yaw; P.pitch = dunk.pitch; IN.jump = false; ball.state = "held"; ball.shot = null;
+  $("#cross").style.display = ""; $("#contest").style.display = G.mode === "game" ? "" : "none";
+  if (G.mode === "game"){ G.shotClock = 24; resetDefenders(); }
+  hudUpdate(true);
+}
+
+/* =====================================================================
    AUDIO (all synthesised, no files)
    ===================================================================== */
 let AC = null, master = null;
@@ -981,7 +1050,8 @@ const sfx = {
   next(){ tone(520, 780, 0.12, "triangle", 0.12); },
   buzz(){ tone(160, 120, 0.4, "square", 0.14); },
   buzzer(){ tone(180, 170, 0.9, "sawtooth", 0.2); tone(360, 340, 0.9, "square", 0.08); },
-  tick(){ tone(1000, 900, 0.04, "square", 0.05); }
+  tick(){ tone(1000, 900, 0.04, "square", 0.05); },
+  dunk(){ tone(90, 35, 0.6, "sine", 0.5); noise(0.5, 0.35, 900, 200); tone(720, 560, 0.7, "triangle", 0.16); tone(1100, 900, 0.5, "sine", 0.08, 0.05); crowdRoar(1.8); }
 };
 function crowdRoar(v){ noise(1.2, 0.07 * v, 700, 1400); noise(0.8, 0.05 * v, 1200, 500, 0.3); }
 function setMuteUi(){ $("#btnMute").textContent = SET.sound ? "🔊" : "🔇"; if (master) master.gain.value = 0.6 * SET.sound; }
@@ -1053,20 +1123,21 @@ let tRunOn = false, lookId = null, lookLX = 0, lookLY = 0;
    MENUS, PAUSE
    ===================================================================== */
 function lockPointer(){ if (isTouch) return; try{ const p = canvas.requestPointerLock && canvas.requestPointerLock(); if (p && p.catch) p.catch(() => { dragLook = false; }); }catch{} }
-function pause(){ if (!inPlay()) return; G.paused = true; cancelCharge(); $("#menu").hidden = false; $("#pTitle").hidden = true; $("#pResult").hidden = true; $("#pPause").hidden = false; if (document.pointerLockElement) document.exitPointerLock(); }
-function resume(){ if (!G.paused) return; G.paused = false; $("#menu").hidden = true; lockPointer(); }
-function toMenu(){ G.running = false; G.paused = false; G.over = false; G.mode = null; cancelCharge(); defenders.forEach(d => { d.g.visible = false; d.active = false; }); $("#hud").hidden = true; $("#touch").hidden = true; $("#menu").hidden = false; $("#pTitle").hidden = false; $("#pPause").hidden = true; $("#pResult").hidden = true; if (document.pointerLockElement) document.exitPointerLock(); ball.state = "held"; refreshBest(); }
+function boxTo(pause){ const box = $("#setBox"), pp = $("#pPause"), pt = $("#pTitle"); if (pause){ pp.classList.remove("small"); pp.appendChild(box); } else { pt.appendChild(box); pp.classList.add("small"); } }
+function pause(){ if (!inPlay()) return; boxTo(true); G.paused = true; cancelCharge(); $("#menu").hidden = false; $("#pTitle").hidden = true; $("#pResult").hidden = true; $("#pPause").hidden = false; if (document.pointerLockElement) document.exitPointerLock(); }
+function resume(){ if (!G.paused) return; boxTo(false); G.paused = false; $("#menu").hidden = true; lockPointer(); }
+function toMenu(){ boxTo(false); G.running = false; G.paused = false; G.over = false; G.mode = null; cancelCharge(); defenders.forEach(d => { d.g.visible = false; d.active = false; }); $("#hud").hidden = true; $("#touch").hidden = true; $("#menu").hidden = false; $("#pTitle").hidden = false; $("#pPause").hidden = true; $("#pResult").hidden = true; if (document.pointerLockElement) document.exitPointerLock(); ball.state = "held"; refreshBest(); }
 function begin(mode){ audio(); if (AC && AC.state === "suspended") AC.resume(); startMode(mode); lockPointer(); }
 document.querySelectorAll(".mode").forEach(b => b.addEventListener("click", () => begin(b.dataset.mode)));
 $("#bResume").addEventListener("click", resume);
-$("#bRestart").addEventListener("click", () => { const m = G.mode; $("#menu").hidden = true; $("#pPause").hidden = true; begin(m); });
+$("#bRestart").addEventListener("click", () => { boxTo(false); const m = G.mode; $("#menu").hidden = true; $("#pPause").hidden = true; begin(m); });
 $("#bMenu").addEventListener("click", toMenu); $("#bMenu2").addEventListener("click", toMenu);
 $("#bAgain").addEventListener("click", () => { const m = G.mode; $("#pResult").hidden = true; begin(m); });
 $("#btnPause").addEventListener("click", pause);
 $("#btnPause").addEventListener("touchstart", e => { e.stopPropagation(); }, { passive: true });
 $("#btnMute").addEventListener("click", () => { SET.sound = SET.sound ? 0 : 1; saveSet(); $("#sSound").value = String(SET.sound); setMuteUi(); });
 document.querySelectorAll("#diffPills .pill").forEach(p => p.addEventListener("click", () => { SET.diff = p.dataset.diff; saveSet(); syncMenu(); }));
-$("#sQuality").addEventListener("change", e => { SET.quality = e.target.value; saveSet(); location.reload(); });
+$("#sQuality").addEventListener("change", e => { SET.quality = e.target.value; saveSet(); if (G.running) toast("Graphics change applies next time you open Swish", "cyan", 2200); else location.reload(); });
 $("#sSens").addEventListener("input", e => { SET.sens = +e.target.value; saveSet(); });
 $("#sSound").addEventListener("change", e => { SET.sound = +e.target.value; saveSet(); setMuteUi(); });
 function syncMenu(){
@@ -1087,7 +1158,8 @@ function frame(now){
   requestAnimationFrame(frame);
   let dt = Math.min(0.05, (now - last) / 1000); last = now; tAll += dt;
   const play = inPlay();
-  if (play){
+  if (dunk.active){ if (!G.paused) updateDunk(dt); ballMesh.visible = true; }
+  else if (play){
     updateKeys();
     if (KEY.ArrowLeft) P.yaw += 1.8 * dt * SET.sens; if (KEY.ArrowRight) P.yaw -= 1.8 * dt * SET.sens; if (KEY.ArrowUp) P.pitch = clamp(P.pitch + 1.2 * dt, -1.2, 1.35); if (KEY.ArrowDown) P.pitch = clamp(P.pitch - 1.2 * dt, -1.2, 1.35);
     simStep(dt); ballMesh.visible = true;
@@ -1110,9 +1182,9 @@ $("#loading").style.display = "none";
 requestAnimationFrame(frame);
 
 /* test hooks */
-window.SWISH = { sim(sec){ for (let i = 0; i < sec * 60; i++){ tAll += 1 / 60; if (inPlay() || G.over) simStep(1 / 60); } }, P, ball, G, scene, camera, defenders, hoop: HOOP, start: startMode, faceHoop, release, startCharge, pumpFake, contestLevel, SET, DIFF, nets, isThree, setCharge(v){ P.charge = v; },
+window.SWISH = { sim(sec){ for (let i = 0; i < sec * 60; i++){ tAll += 1 / 60; if (dunk.active){ if (!G.paused) updateDunk(1 / 60); } else if (inPlay() || G.over) simStep(1 / 60); } }, P, ball, G, scene, camera, defenders, hoop: HOOP, start: startMode, faceHoop, release, startCharge, pumpFake, contestLevel, SET, DIFF, nets, isThree, setCharge(v){ P.charge = v; },
   shoot(meter){ if (ball.state !== "held") return false; P.charging = true; P.charge = meter; release(); return true; },
-  aimPerfect(){ faceHoop(); const dx = HOOP.x - P.x, dz = HOOP.z - P.z, d = Math.hypot(dx, dz); P.pitch = Math.atan2(HOOP.y + 0.35 - (EYE + P.y), d); }, endGame, toMenu, pause, resume };
+  aimPerfect(){ faceHoop(); const dx = HOOP.x - P.x, dz = HOOP.z - P.z, d = Math.hypot(dx, dz); P.pitch = Math.atan2(HOOP.y + 0.35 - (EYE + P.y), d); }, endGame, toMenu, pause, resume, dunk, startDunk };
 })();
 </script>
 </body>

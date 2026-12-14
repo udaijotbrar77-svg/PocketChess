@@ -327,6 +327,7 @@ const CONFIG = {
    embed: true lets visitors play/preview it inside a popup.
    thumb: optional image URL. Without one a neon banner is generated.
    ===================================================================== */
+const NO_DELETE = /golf|swish/i; // added projects with these words in the title have no Delete button
 const BASE = "https://udaijotbrar77-svg.github.io/PocketChess/";
 const PROJECTS = [
   { id:"codenest", title:"CodeNest", category:"website", featured:true, added:"2026-12-09", icon:"💻", hue:265,
@@ -384,7 +385,19 @@ const PROJECTS = [
   { id:"reaction-test", title:"Reaction Test", category:"game", featured:false, added:"2026-12-07", icon:"⚡", hue:60,
     url:BASE+"reaction-test.html", embed:true, tags:["HTML5","JavaScript","Multiplayer"],
     desc:"Wait for green, then tap fast. Test yourself, race the computer, or play a friend on the same device or online.",
-    how:"Tap the box the moment it turns green; tapping early loses the round. Pick a mode on the home screen. Same device: Player 1 uses A, Player 2 uses L. Online: one player taps Create room and shares the 4-letter code, the other types it in and taps Join." }
+    how:"Tap the box the moment it turns green; tapping early loses the round. Pick a mode on the home screen. Same device: Player 1 uses A, Player 2 uses L. Online: one player taps Create room and shares the 4-letter code, the other types it in and taps Join." },
+  { id:"bike-game", title:"Bike Game", category:"game", featured:false, added:"2026-12-14", icon:"🏍️", hue:20,
+    url:BASE+"bike-game.html", embed:true, tags:["HTML5","JavaScript","3D"],
+    desc:"Ride 3D maps, climb mountains, pull off tricks and race the CPU or a friend.",
+    how:"A and D steer, S brakes, W jumps. Keys 1 to 5 do tricks. V changes the camera, M mutes, Esc opens the menu." },
+  { id:"zombie", title:"Zombie Game", category:"game", featured:false, added:"2026-12-14", icon:"🧟", hue:110,
+    url:BASE+"Zombie.html", embed:true, tags:["HTML5","JavaScript","3D"],
+    desc:"Survive the zombies in 3D: hide in cupboards, hold your breath and clear the levels.",
+    how:"Pick a map and level on the home screen, then follow the on-screen controls." },
+  { id:"swish", title:"Swish", category:"game", featured:false, added:"2026-12-14", icon:"🏀", hue:25,
+    url:BASE+"swish.html", embed:true, tags:["HTML5","JavaScript"],
+    desc:"First-person 3D basketball with real ball physics, an arena and defenders that fight back.",
+    how:"Follow the on-screen controls." }
 ];
 
 /* ===================== Code below: no need to edit ===================== */
@@ -452,7 +465,7 @@ function render(){
       <div class="thumb">${thumbHTML(p)}
         <span class="badge ${esc(p.category)}">${CAT[p.category][0]}</span>
         ${p.featured ? '<span class="star">★ Featured</span>' : ""}
-        ${admin && p.custom ? `<button class="del" data-del="${esc(p.id)}">Delete</button>` : ""}
+        ${admin && p.custom && !NO_DELETE.test(p.title) ? `<button class="del" data-del="${esc(p.id)}">Delete</button>` : ""}
       </div>
       <div class="body">
         <h3>${esc(p.title)}</h3>

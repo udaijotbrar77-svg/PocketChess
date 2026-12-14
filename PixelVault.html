@@ -171,7 +171,21 @@
   .adminbar .wrap{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding-top:8px;padding-bottom:8px}
   .adminbar .btn{padding:5px 12px;font-size:.8rem}
   .sp{flex:1}
-  @media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+.edit{position:absolute;bottom:10px;left:10px;padding:4px 10px;border-radius:8px;border:1px solid rgba(34,211,238,.6);
+    background:rgba(15,17,21,.8);color:var(--cyan);font-size:.75rem}
+  .by{font-size:.8rem;color:var(--muted)}
+  .by b{color:var(--text);font-weight:600}
+  .credits{padding:40px 24px 44px;display:grid;gap:12px;justify-items:center;text-align:center}
+  .credits>*{opacity:0;transform:translateY(14px);animation:rise .6s ease forwards}
+  .credits>:nth-child(1){animation-delay:.05s}.credits>:nth-child(2){animation-delay:.4s}.credits>:nth-child(3){animation-delay:.9s}
+  .credits>:nth-child(4){animation-delay:1.25s}.credits>:nth-child(5){animation-delay:1.9s}
+  @keyframes rise{to{opacity:1;transform:none}}
+  .credits .k{font-size:.78rem;letter-spacing:.16em;text-transform:uppercase;color:var(--cyan)}
+  .credits .t{font-family:"Space Grotesk",Inter,sans-serif;font-size:1.6rem;font-weight:700}
+  .credits .n{font-family:"Space Grotesk",Inter,sans-serif;font-size:clamp(2.2rem,9vw,3.4rem);font-weight:700;line-height:1.1;
+    background:linear-gradient(90deg,var(--purple),var(--cyan));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .credits .f{font-size:.82rem;color:var(--muted);margin-top:10px}
+  @media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}.credits>*{animation:none;opacity:1;transform:none}}
 </style>
 </head>
 <body>
@@ -253,6 +267,7 @@
       </div>
       <div class="p-side">
         <div><div class="tags" id="mTags"></div></div>
+        <div><h4>Credits</h4><p id="mCred"></p></div>
         <div class="row" id="mBtns"></div>
         <p class="note" id="mNote"></p>
       </div>
@@ -275,7 +290,7 @@
 <!-- Add form modal -->
 <div class="overlay" id="add" role="dialog" aria-modal="true" aria-label="Add project">
   <div class="panel form">
-    <div class="p-head"><h2>Add a project</h2><button class="x" data-close="add" aria-label="Close">✕</button></div>
+    <div class="p-head"><h2 id="addTitle">Add a project</h2><button class="x" data-close="add" aria-label="Close">✕</button></div>
     <form id="addForm">
       <div class="two">
         <label>Title<input type="text" id="fTitle" required maxlength="60"></label>
@@ -287,14 +302,26 @@
       <label>Short description<textarea id="fDesc" required maxlength="300"></textarea></label>
       <label>Controls / how to use (optional)<textarea id="fHow" maxlength="400"></textarea></label>
       <div class="two">
+        <label>Icon (one emoji, e.g. 🏀)<input type="text" id="fIcon" maxlength="4" placeholder="🎮"></label>
+        <label>Credits (who made it)<input type="text" id="fCredits" maxlength="60" placeholder="Udaijot"></label>
+      </div>
+      <div class="two">
         <label>Tech tags (comma separated)<input type="text" id="fTags" placeholder="HTML5, JavaScript"></label>
         <label>Thumbnail image URL (optional)<input type="url" id="fThumb" placeholder="https://..."></label>
       </div>
       <label class="check"><input type="checkbox" id="fEmbed" checked> Let visitors play/preview it inside this site</label>
       <label class="check"><input type="checkbox" id="fFeat"> Mark as featured</label>
       <div class="err" id="addErr"></div>
-      <button class="btn primary" type="submit">Save project</button>
+      <button class="btn primary" type="submit" id="fSave">Save project</button>
     </form>
+  </div>
+</div>
+
+<!-- Credits scene -->
+<div class="overlay" id="cred" role="dialog" aria-modal="true" aria-label="Credits">
+  <div class="panel small">
+    <div class="p-head"><h2>Credits</h2><button class="x" data-close="cred" aria-label="Close">✕</button></div>
+    <div class="credits" id="credBody"></div>
   </div>
 </div>
 
@@ -327,7 +354,16 @@ const CONFIG = {
    embed: true lets visitors play/preview it inside a popup.
    thumb: optional image URL. Without one a neon banner is generated.
    ===================================================================== */
-const NO_DELETE = /golf|swish/i; // added projects with these words in the title have no Delete button
+/* Golf Stars/Starts and Swish can't be deleted, even by an admin. The only exception is a
+   spare copy: if two projects share one of these titles, either copy can be removed. */
+const LOCKED_IDS = ["golf-starts","golf-stars","swish"], LOCKED_TITLES = ["golf starts","golf stars","swish"];
+const DEFAULT_CREDIT = "Udaijot";
+const norm = t => String(t || "").trim().toLowerCase();
+const creditOf = p => String(p.credits || "").trim() || DEFAULT_CREDIT;
+function isLocked(p){
+  if (!(LOCKED_IDS.includes(p.id) || LOCKED_TITLES.includes(norm(p.title)))) return false;
+  return all().filter(x => norm(x.title) === norm(p.title)).length <= 1;
+}
 const BASE = "https://udaijotbrar77-svg.github.io/PocketChess/";
 const PROJECTS = [
   { id:"codenest", title:"CodeNest", category:"website", featured:true, added:"2026-12-09", icon:"💻", hue:265,
@@ -342,7 +378,7 @@ const PROJECTS = [
     url:BASE+"2048.html", embed:true, tags:["HTML5","JavaScript","Canvas"],
     desc:"The classic 2048 puzzle with three modes, four board sizes and four themes.",
     how:"Swipe or use arrow keys / WASD to slide tiles. Merge matching numbers to reach 2048." },
-  { id:"penalty-blast", title:"Penalty Blast", category:"game", featured:false, added:"2026-12-07", icon:"⚽", hue:130,
+  { id:"penalty-blast", title:"Penalty Blast", category:"game", featured:false, added:"2026-12-07", icon:"⚽", hue:130, credits:"Zayan",
     url:BASE+"Penalty%20Blast.html", embed:true, tags:["HTML5","JavaScript"],
     desc:"A penalty shootout game. Line up your shot and try to beat the keeper.",
     how:"Aim and shoot with a click or tap. Score more goals than the keeper saves." },
@@ -394,6 +430,14 @@ const PROJECTS = [
     url:BASE+"Zombie.html", embed:true, tags:["HTML5","JavaScript","3D"],
     desc:"Survive the zombies in 3D: hide in cupboards, hold your breath and clear the levels.",
     how:"Pick a map and level on the home screen, then follow the on-screen controls." },
+  { id:"fc-28", title:"FC 28", category:"game", featured:false, added:"2026-12-15", icon:"⚽", hue:140, credits:"Zayan",
+    url:BASE+"SoccerGame.html", embed:true, tags:["HTML5","JavaScript","3D"],
+    desc:"Third-person soccer. Run, pass and hold to shoot in a 3 minute match against the opposition.",
+    how:"Move: WASD or arrows. Sprint: Shift. Pass: E. Shoot: hold Space, release to kick." },
+  { id:"golf-stars", title:"Golf Stars", category:"game", featured:false, added:"2026-12-15", icon:"⛳", hue:140, credits:"Udaijot",
+    url:BASE+"golf-stars.html", embed:true, tags:["HTML5","JavaScript"],
+    desc:"Mini golf with a first-person view. Pick your angle, watch the strength bar and sink the ball.",
+    how:"Press Start swing, then Space to set the angle and strength. Use the View button to change camera." },
   { id:"swish", title:"Swish", category:"game", featured:false, added:"2026-12-14", icon:"🏀", hue:25,
     url:BASE+"swish.html", embed:true, tags:["HTML5","JavaScript"],
     desc:"First-person 3D basketball with real ball physics, an arena and defenders that fight back.",
@@ -421,7 +465,11 @@ if (fbReady()) {
   } catch (e) { db = auth = null; }
 }
 const dbSave = p => db.ref("hub/projects/" + p.id).set(p).catch(() => toast("Not allowed. Sign in as the admin."));
-const dbRemove = id => db.ref("hub/projects/" + id).remove().catch(() => toast("Not allowed. Sign in as the admin."));
+const dbRemove = id => {
+  const target = all().find(x => x.id === id);
+  if (target && isLocked(target)){ toast("That project is locked and can't be deleted."); return; }
+  db.ref("hub/projects/" + id).remove().catch(() => toast("Not allowed. Sign in as the admin."));
+};
 
 /* A signed-in Google user only counts as admin if Firebase's rules let them write. */
 function checkAdmin(u){
@@ -430,7 +478,18 @@ function checkAdmin(u){
     .then(() => { setAdmin(true); if (wantAdd){ wantAdd = false; closeOv("#pass"); openAdd(); } })
     .catch(() => { wantAdd = false; setAdmin(false); auth.signOut(); $("#passErr").textContent = "That Google account isn't an admin."; });
 }
-const all = () => [...PROJECTS, ...custom.map(p => ({...p, custom:true}))];
+/* A saved project with the same id as a built-in replaces it, so built-ins can be edited too. */
+const all = () => {
+  const saved = new Map(custom.map(p => [p.id, p]));
+  const base = PROJECTS.map(p => saved.has(p.id) ? {...p, ...saved.get(p.id), custom:true, builtin:true} : p);
+  const ids = new Set(PROJECTS.map(p => p.id));
+  /* A stray Swish copy without the basketball icon, or a spare Golf Stars copy, is hidden; the built-in Swish is the real one. */
+  const stray = p => (norm(p.title) === "swish" && p.id !== "swish" && !String(p.icon || "").includes("🏀"))
+    || (["golf stars","golf starts"].includes(norm(p.title)) && p.id !== "golf-stars");
+  return [...base, ...custom.filter(p => !ids.has(p.id) && !stray(p)).map(p => ({...p, custom:true}))];
+};
+/* Admins can edit any project. Whoever posted a project can edit their own. */
+const canEdit = p => admin || !!(auth && auth.currentUser && p.by && p.by === auth.currentUser.uid);
 
 let state = { cat:"all", q:"", sort:"newest", rank:{}, auto:!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches), pauseUntil:0, hover:false };
 let admin = false;
@@ -465,7 +524,8 @@ function render(){
       <div class="thumb">${thumbHTML(p)}
         <span class="badge ${esc(p.category)}">${CAT[p.category][0]}</span>
         ${p.featured ? '<span class="star">★ Featured</span>' : ""}
-        ${admin && p.custom && !NO_DELETE.test(p.title) ? `<button class="del" data-del="${esc(p.id)}">Delete</button>` : ""}
+        ${canEdit(p) ? `<button class="edit" data-edit="${esc(p.id)}">Edit</button>` : ""}
+        ${admin && p.custom && !p.builtin && !isLocked(p) ? `<button class="del" data-del="${esc(p.id)}">Delete</button>` : ""}
       </div>
       <div class="body">
         <h3>${esc(p.title)}</h3>
@@ -545,10 +605,13 @@ $("#sort").addEventListener("change", e => { state.sort = e.target.value; if (st
 
 /* ---------- Grid actions ---------- */
 $("#grid").addEventListener("click", e => {
-  const play = e.target.closest("[data-play]"), det = e.target.closest("[data-details]"), del = e.target.closest("[data-del]");
+  const play = e.target.closest("[data-play]"), det = e.target.closest("[data-details]"), del = e.target.closest("[data-del]"), ed = e.target.closest("[data-edit]");
   if (play) openProject(play.dataset.play, true);
   else if (det) openProject(det.dataset.details, false);
+  else if (ed) openEdit(ed.dataset.edit);
   else if (del){
+    const tp = all().find(x => x.id === del.dataset.del);
+    if (tp && isLocked(tp)){ toast("That project is locked and can't be deleted."); return; }
     if (confirm("Delete this project?")){ dbRemove(del.dataset.del); toast("Deleted"); }
   }
 });
@@ -574,6 +637,7 @@ function openProject(id, autoplay){
   const p = all().find(x => x.id === id); if (!p) return;
   $("#mTitle").textContent = p.title;
   $("#mDesc").textContent = p.desc;
+  $("#mCred").textContent = creditOf(p);
   $("#mHow").textContent = p.how || (p.category === "game" ? "Open the game and have fun." : "Open the link to explore.");
   $("#mTags").innerHTML = `<span class="badge ${esc(p.category)}" style="position:static">${CAT[p.category][0]}</span> ` +
     (p.tags||[]).map(t => `<span class="tag">${esc(t)}</span>`).join("");
@@ -589,7 +653,11 @@ function openProject(id, autoplay){
   if (p.embed) btns += `<button class="btn primary" id="mPlay">${p.category === "game" ? "▶ Play here" : "Preview here"}</button>`;
   btns += `<a class="btn ${p.embed ? "" : "primary"}" href="${esc(p.url)}" target="_blank" rel="noopener">Open in new tab ↗</a>`;
   if (p.embed) btns += `<button class="btn" id="mFull">Fullscreen</button>`;
+  btns += `<button class="btn" id="mCredits">Credits</button>`;
+  if (canEdit(p)) btns += `<button class="btn" id="mEdit">Edit</button>`;
   $("#mBtns").innerHTML = btns;
+  $("#mCredits").onclick = () => openCredits(p);
+  const ebtn = $("#mEdit"); if (ebtn) ebtn.onclick = () => { closeOv("#ov"); openEdit(p.id); };
   const pl = $("#mPlay"); if (pl) pl.onclick = showFrame;
   const fs = $("#mFull"); if (fs) fs.onclick = () => { showFrame(); (stage.requestFullscreen || stage.webkitRequestFullscreen || (()=>{})).call(stage); };
   openOv("#ov");
@@ -613,7 +681,26 @@ $("#gBtn").addEventListener("click", () => {
   auth.signInWithPopup(new firebase.auth.GoogleAuthProvider())
     .catch(() => { wantAdd = false; $("#passErr").textContent = "Sign-in was cancelled or failed."; });
 });
-function openAdd(){ $("#addErr").textContent = ""; openOv("#add"); setTimeout(() => $("#fTitle").focus(), 50); }
+let editing = null;
+function openAdd(){
+  editing = null; $("#addForm").reset(); $("#fEmbed").checked = true;
+  $("#addTitle").textContent = "Add a project"; $("#fSave").textContent = "Save project";
+  $("#addErr").textContent = ""; openOv("#add"); setTimeout(() => $("#fTitle").focus(), 50);
+}
+function openEdit(id){
+  const p = all().find(x => x.id === id); if (!p || !canEdit(p)) return;
+  editing = p;
+  $("#fTitle").value = p.title || ""; $("#fCat").value = p.category || "game"; $("#fUrl").value = p.url || "";
+  $("#fDesc").value = p.desc || ""; $("#fHow").value = p.how || ""; $("#fTags").value = (p.tags || []).join(", ");
+  $("#fThumb").value = p.thumb || ""; $("#fIcon").value = p.icon || ""; $("#fCredits").value = creditOf(p);
+  $("#fEmbed").checked = !!p.embed; $("#fFeat").checked = !!p.featured;
+  $("#addTitle").textContent = "Edit " + p.title; $("#fSave").textContent = "Save changes";
+  $("#addErr").textContent = ""; openOv("#add"); setTimeout(() => $("#fTitle").focus(), 50);
+}
+function openCredits(p){
+  $("#credBody").innerHTML = `<span class="k">Credits</span><span class="t">${esc(p.title)}</span><span class="k">Made by</span><span class="n">${esc(creditOf(p))}</span><span class="f">Found on ${esc(CONFIG.name)}</span>`;
+  openOv("#cred");
+}
 $("#aAdd").addEventListener("click", openAdd);
 $("#aOut").addEventListener("click", () => { if (auth) auth.signOut(); });
 
@@ -621,16 +708,27 @@ $("#addForm").addEventListener("submit", e => {
   e.preventDefault();
   const title = $("#fTitle").value.trim(), url = $("#fUrl").value.trim();
   if (!/^https?:\/\//i.test(url)){ $("#addErr").textContent = "Link must start with http:// or https://"; return; }
-  let id = title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "project";
-  while (all().some(p => p.id === id)) id += "-" + Math.floor(Math.random()*90+10);
-  const np = {
-    id, title, url, category:$("#fCat").value, desc:$("#fDesc").value.trim(), how:$("#fHow").value.trim(),
+  const fields = {
+    title, url, category:$("#fCat").value, desc:$("#fDesc").value.trim(), how:$("#fHow").value.trim(),
     tags:$("#fTags").value.split(",").map(t => t.trim()).filter(Boolean).slice(0,6),
     thumb:$("#fThumb").value.trim(), embed:$("#fEmbed").checked, featured:$("#fFeat").checked,
-    added:new Date().toISOString().slice(0,10), hue:Math.floor(Math.random()*360)
+    icon:$("#fIcon").value.trim(), credits:$("#fCredits").value.trim()
   };
-  dbSave(np); $("#addForm").reset(); $("#fEmbed").checked = true;
-  closeOv("#add"); toast("Project added");
+  const uid = (auth && auth.currentUser && auth.currentUser.uid) || "";
+  let np;
+  if (editing){
+    if (!canEdit(editing)){ $("#addErr").textContent = "You can't edit this project."; return; }
+    const { custom, builtin, ...base } = editing;
+    np = { ...base, ...fields, by: base.by || uid };   // keeps id, date and everything you didn't change
+  } else {
+    let id = title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "project";
+    while (all().some(p => p.id === id)) id += "-" + Math.floor(Math.random()*90+10);
+    np = { id, ...fields, added:new Date().toISOString().slice(0,10), hue:Math.floor(Math.random()*360), by:uid };
+  }
+  dbSave(JSON.parse(JSON.stringify(np)));          // drops empty values Firebase would reject
+  const wasEdit = !!editing;
+  editing = null; $("#addForm").reset(); $("#fEmbed").checked = true;
+  closeOv("#add"); toast(wasEdit ? "Project updated" : "Project added");
 });
 
 /* Export: built-in + custom projects as a clean JSON file */

@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Who's free? – Friends Timetable</title>
+<style>
+:root{--bg:#0b1020;--card:#151c36;--line:#2a3566;--ink:#f1f5ff;--mut:#93a0c9;--gold:#facc15;--ok:#34d399}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 20% -10%,#1d2a63,#0b1020 60%) fixed;color:var(--ink);font:16px/1.4 system-ui,sans-serif;padding:max(14px,env(safe-area-inset-top)) 14px 60px}
+main{max-width:860px;margin:auto;display:grid;gap:14px}
+h1{margin:6px 0 0;font-size:34px;font-style:italic;font-weight:900}h1 b{color:var(--gold)}
+.sub{color:var(--mut);margin:0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px}
+h2{margin:0 0 10px;font-size:18px}
+label{display:block;font-size:12px;color:var(--mut);margin:0 0 4px;text-transform:uppercase;letter-spacing:1px}
+input,select{width:100%;padding:11px;border-radius:10px;border:1px solid var(--line);background:#0d1330;color:var(--ink);font:inherit}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:10px}
+button{font:inherit;font-weight:700;border:0;border-radius:12px;padding:11px 16px;cursor:pointer;background:#26336b;color:var(--ink)}
+button.go{background:linear-gradient(100deg,#facc15,#f59e0b);color:#1a1200}
+button.sm{padding:6px 10px;font-size:13px;border-radius:8px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}.chips button{padding:6px 12px;font-size:13px;border-radius:99px;background:#1b2550}
+.bar{display:flex;gap:8px;flex-wrap:wrap}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.cal .h{color:var(--mut);font-size:11px;text-align:center}
+.d{min-height:54px;border-radius:10px;background:#0d1330;border:1px solid transparent;padding:4px;font-size:12px;cursor:pointer;display:flex;flex-direction:column;gap:3px}
+.d.out{opacity:.3}.d.today{border-color:var(--gold)}.d.sel{background:#22307a}
+.dots{display:flex;flex-wrap:wrap;gap:3px}.dot{width:9px;height:9px;border-radius:50%}
+.d.meet{box-shadow:inset 0 0 0 2px var(--ok)}
+.mh{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.slot{display:flex;gap:10px;align-items:center;padding:10px;border-radius:12px;background:#0d1330;margin-bottom:8px;border-left:5px solid var(--c)}
+.slot .t{flex:1}.slot small{color:var(--mut);display:block}
+.meetbox{background:rgba(52,211,153,.12);border:1px solid var(--ok);border-radius:12px;padding:10px;margin-bottom:8px}
+.legend{display:flex;gap:10px;flex-wrap:wrap;font-size:13px;color:var(--mut)}.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#111a3d;border:1px solid var(--gold);padding:12px 18px;border-radius:12px;display:none;max-width:90vw;z-index:9}
+.empty{color:var(--mut);text-align:center;padding:14px}
+</style></head><body><main>
+<header><h1>Who's <b>free?</b></h1><p class="sub">Add when you can play, share your link, see when everyone lines up.</p><p class="sub" id="st8" style="margin-top:6px"></p></header>
+
+<section class="card"><h2>Add when you're free</h2>
+<div class="row"><div><label for="who">Your name</label><input id="who" placeholder="e.g. Udaijot" maxlength="20"></div>
+<div><label for="date">Date</label><input id="date" type="date"></div></div>
+<div class="row"><div><label for="st">From</label><input id="st" type="time" value="16:00"></div>
+<div><label for="en">Until</label><input id="en" type="time" value="17:00"></div>
+<div><label for="what">What can you do?</label><input id="what" placeholder="e.g. play FIFA" maxlength="40"></div></div>
+<div class="chips" id="chips"></div>
+<button class="go" id="add">+ Add my slot</button> <small id="err" style="color:#fca5a5"></small></section>
+
+<section class="card"><div class="mh"><button class="sm" id="prev">‹</button><h2 id="mt" style="margin:0"></h2><button class="sm" id="next">›</button></div>
+<div class="cal" id="cal"></div><div class="legend" id="legend" style="margin-top:10px"></div></section>
+
+<section class="card"><h2 id="dh">Coming up</h2><div id="list"></div></section>
+
+<section class="card"><h2>Share</h2>
+<p class="sub" style="margin-bottom:10px">No account needed. Send your link to friends; when they open it, your slots appear on their calendar. Send the group link so everyone gets everyone.</p>
+<div class="bar"><button class="go" id="mine">Copy my link</button><button id="all">Copy group link</button><button id="clr">Clear everything</button></div></section>
+</main><div id="toast"></div>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+/* ===== PASTE YOUR FIREBASE WEB CONFIG HERE (Project settings > Your apps > Web app) =====
+   Leave it as null and the page still works, saving on this device only + share links. */
+const FIREBASE_CONFIG=null;
+/* e.g. {apiKey:"...",authDomain:"my-ai-68a66.firebaseapp.com",projectId:"my-ai-68a66",appId:"..."} */
+let db=null;
+try{if(FIREBASE_CONFIG&&window.firebase){firebase.initializeApp(FIREBASE_CONFIG);db=firebase.firestore()}}catch(e){console.error(e);db=null}
+const $=id=>document.getElementById(id);
+let S={me:'',slots:[]},view=new Date(),sel=null;
+view.setDate(1);
+try{S=Object.assign(S,JSON.parse(localStorage.getItem('tt_v1')||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem('tt_v1',JSON.stringify(S))}catch(e){}};
+const DAYS=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'],MON=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const ord=n=>n+(['th','st','nd','rd'][(n%100>10&&n%100<14)||n%10>3?0:n%10]);
+const pd=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const nice=s=>{const d=pd(s);return DAYS[d.getDay()]+' '+ord(d.getDate())+' '+MON[d.getMonth()]};
+const t12=t=>{let[h,m]=t.split(':').map(Number);const p=h>=12?'pm':'am';h=h%12||12;return h+':'+String(m).padStart(2,'0')+p};
+const mins=t=>{const[h,m]=t.split(':').map(Number);return h*60+m};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const COL=['#f87171','#60a5fa','#34d399','#fbbf24','#c084fc','#fb923c','#22d3ee','#f472b6'];
+const names=()=>[...new Set(S.slots.map(s=>s.who))];
+const col=n=>COL[names().indexOf(n)%COL.length];
+const toast=m=>{const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.display='none',3500)};
+
+// who is free together on a date: overlapping times between different people
+function meets(date){
+  const a=S.slots.filter(s=>s.date===date),out=[];
+  for(let i=0;i<a.length;i++)for(let j=i+1;j<a.length;j++){
+    if(a[i].who===a[j].who)continue;
+    const s=Math.max(mins(a[i].s),mins(a[j].s)),e=Math.min(mins(a[i].e),mins(a[j].e));
+    if(e>s)out.push({a:a[i].who,b:a[j].who,s,e,what:a[i].what===a[j].what?a[i].what:a[i].what+' / '+a[j].what})}
+  return out}
+const hm=m=>t12(String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0'));
+
+function draw(){
+  $('who').value=S.me;
+  $('mt').textContent=MON[view.getMonth()]+' '+view.getFullYear();
+  const cal=$('cal');cal.innerHTML=['S','M','T','W','T','F','S'].map(d=>'<div class="h">'+d+'</div>').join('');
+  const first=new Date(view.getFullYear(),view.getMonth(),1),start=new Date(first);start.setDate(1-first.getDay());
+  const today=iso(new Date());
+  for(let i=0;i<42;i++){const d=new Date(start);d.setDate(start.getDate()+i);const k=iso(d);
+    const ss=S.slots.filter(s=>s.date===k),el=document.createElement('div');
+    el.className='d'+(d.getMonth()!==view.getMonth()?' out':'')+(k===today?' today':'')+(k===sel?' sel':'')+(meets(k).length?' meet':'');
+    el.innerHTML=d.getDate()+'<div class="dots">'+[...new Set(ss.map(s=>s.who))].map(n=>'<span class="dot" style="background:'+col(n)+'"></span>').join('')+'</div>';
+    el.onclick=()=>{sel=sel===k?null:k;$('date').value=k;draw()};cal.appendChild(el)}
+  $('legend').innerHTML=names().map(n=>'<span><i style="background:'+col(n)+'"></i>'+esc(n)+'</span>').join('')+(names().length?'<span><i style="background:none;border:2px solid var(--ok)"></i>friends free together</span>':'');
+  // list
+  const todayStr=today,list=sel?S.slots.filter(s=>s.date===sel):S.slots.filter(s=>s.date>=todayStr);
+  $('dh').textContent=sel?nice(sel):'Coming up';
+  const dates=[...new Set(list.map(s=>s.date))].sort();
+  let h='';
+  if(sel&&!list.length)h='<div class="empty">Nobody has added a slot for this day yet.</div>';
+  if(!sel&&!list.length)h='<div class="empty">No slots yet. Add one above, or open a friend\'s link.</div>';
+  dates.forEach(dt=>{
+    if(!sel)h+='<h2 style="font-size:15px;color:var(--gold);margin:12px 0 6px">'+nice(dt)+'</h2>';
+    meets(dt).forEach(m=>h+='<div class="meetbox">✅ <b>'+esc(m.a)+'</b> and <b>'+esc(m.b)+'</b> are both free '+hm(m.s)+' – '+hm(m.e)+' · '+esc(m.what)+'</div>');
+    list.filter(s=>s.date===dt).sort((a,b)=>a.s.localeCompare(b.s)).forEach(s=>{
+      h+='<div class="slot" style="--c:'+col(s.who)+'"><div class="t"><b>'+esc(s.who)+'</b> · '+t12(s.s)+' – '+t12(s.e)+'<small>'+esc(s.what)+'</small></div>'+
+      '<button class="sm" data-del="'+s.id+'">Delete</button>'+'</div>'})});
+  $('list').innerHTML=h;
+  document.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{const x=S.slots.find(s=>s.id===b.dataset.del);if(!x||!confirm('Delete '+x.who+'\'s slot on '+nice(x.date)+' at '+t12(x.s)+'?'))return;
+    S.slots=S.slots.filter(s=>s.id!==x.id);save();draw();if(db)db.collection('timetable').doc(x.id).delete().catch(e=>toast('Could not delete: '+e.code))});
+}
+// quick-pick chips
+['play FIFA','play chess','play soccer game','study together','hang out','do homework'].forEach(t=>{const b=document.createElement('button');b.textContent=t;b.onclick=()=>$('what').value=t;$('chips').appendChild(b)});
+$('add').onclick=()=>{
+  const who=$('who').value.trim(),date=$('date').value,s=$('st').value,e=$('en').value,what=$('what').value.trim();
+  const err=m=>$('err').textContent=m;
+  if(!who)return err('Add your name.');if(!date)return err('Pick a date.');if(!s||!e||mins(e)<=mins(s))return err('Check your start and end time.');if(!what)return err('Say what you can do.');
+  err('');S.me=who;const ns={id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),who,date,s,e,what};S.slots.push(ns);
+  save();cloudSet(ns);$('what').value='';sel=date;view=new Date(pd(date).getFullYear(),pd(date).getMonth(),1);draw();toast('Added: '+nice(date)+' '+t12(s))};
+$('who').onchange=()=>{S.me=$('who').value.trim();save();draw()};
+$('prev').onclick=()=>{view.setMonth(view.getMonth()-1);draw()};$('next').onclick=()=>{view.setMonth(view.getMonth()+1);draw()};
+// sharing: slots travel inside the link (no server)
+function cloudSet(x){if(db)db.collection('timetable').doc(x.id).set({who:x.who,date:x.date,s:x.s,e:x.e,what:x.what}).catch(err=>toast(err.code==='permission-denied'?'Firebase rules block saving. Check the rules.':'Could not save to Firebase: '+err.code))}
+function status(t,ok){$('st8').textContent=t;$('st8').style.color=ok?'#34d399':'#93a0c9'}
+if(db){status('☁ Connecting…');$('clr').style.display='none';
+  db.collection('timetable').onSnapshot(q=>{
+    const keep=S.slots.filter(x=>false);S.slots=q.docs.map(d=>Object.assign({id:d.id},d.data()));
+    save();status('☁ Live: everyone sees the same timetable',true);draw()},
+    e=>status('Could not reach Firebase ('+e.code+'). Showing what is saved on this device.'))}
+else status('Saved on this device only. Use the share links to send slots to friends.');
+const enc=a=>btoa(unescape(encodeURIComponent(JSON.stringify(a))));
+const link=a=>location.href.split('#')[0]+'#d='+enc(a);
+async function copy(t,m){try{await navigator.clipboard.writeText(t);toast(m)}catch(e){prompt('Copy this link:',t)}}
+$('mine').onclick=()=>{const m=S.slots.filter(s=>s.who===S.me);if(!S.me||!m.length)return toast('Add your name and at least one slot first.');copy(link(m),'Link copied. Send it to your friends!')};
+$('all').onclick=()=>{if(!S.slots.length)return toast('No slots yet.');copy(link(S.slots),'Group link copied.')};
+$('clr').onclick=()=>{if(confirm('Delete every slot on this device?')){S.slots=[];save();sel=null;draw()}};
+function importHash(){
+  const m=location.hash.match(/^#d=(.+)$/);if(!m)return;
+  try{const a=JSON.parse(decodeURIComponent(escape(atob(m[1]))));let n=0;
+    a.forEach(s=>{if(!s||!s.id||!s.who||!/^\d{4}-\d\d-\d\d$/.test(s.date)||!/^\d\d:\d\d$/.test(s.s)||!/^\d\d:\d\d$/.test(s.e))return;
+      const c={id:String(s.id).slice(0,20),who:String(s.who).slice(0,20),date:s.date,s:s.s,e:s.e,what:String(s.what||'').slice(0,40)};
+      const i=S.slots.findIndex(x=>x.id===c.id);if(i<0){S.slots.push(c);n++}else S.slots[i]=c});
+    save();if(db)a.forEach(x=>{const c=S.slots.find(y=>y.id===String(x.id).slice(0,20));if(c)cloudSet(c)});history.replaceState(null,'',location.pathname+location.search);
+    if(a[0]&&a[0].date)view=new Date(pd(a[0].date).getFullYear(),pd(a[0].date).getMonth(),1);
+    toast(n?'Added '+n+' slot'+(n>1?'s':'')+' from '+a[0].who+'.':'Already up to date.')}
+  catch(e){toast('That link looks broken.')}}
+$('date').value=iso(new Date());
+importHash();addEventListener('hashchange',()=>{importHash();draw()});draw();
+</script></body></html>

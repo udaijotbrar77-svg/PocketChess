@@ -1,0 +1,29 @@
+name: Build oploot jar
+
+on:
+  push:
+    paths:
+      - 'oploot/**'
+      - '.github/workflows/build-oploot.yml'
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: oploot
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Build
+        run: |
+          chmod +x gradlew
+          ./gradlew build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: oploot-jar
+          path: oploot/build/libs/*.jar

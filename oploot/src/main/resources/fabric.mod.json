@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "oploot",
+  "version": "${version}",
+  "name": "OP Loot",
+  "description": "Adds /oploot, which gives you a shulker box full of maxed-out PvP gear and consumables.",
+  "authors": ["You"],
+  "environment": "*",
+  "entrypoints": {
+    "main": ["au.devstudio.oploot.OpLoot"]
+  },
+  "depends": {
+    "fabricloader": ">=0.16.0",
+    "minecraft": "~1.21.11",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}
